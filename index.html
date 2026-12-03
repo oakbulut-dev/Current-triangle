@@ -1,0 +1,1971 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Akıntı Üçgeni (CTS Hesaplayıcı)</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --bg-gradient: #e8f0f8;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --surface-elevated: #e2e8f0;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --navy: #0f2942;
+      --accent: #0284c7;
+      --vessel: #0284c7;
+      --vessel-bg: #e0f2fe;
+      --current: #ea580c;
+      --current-bg: #ffedd5;
+      --result: #059669;
+      --result-bg: #d1fae5;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --radius: 14px;
+      --shadow: 0 10px 30px -12px rgba(15, 41, 66, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: linear-gradient(180deg, var(--bg-gradient) 0%, var(--bg) 240px);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 20px 18px 28px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--navy);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 6px 16px rgba(15, 41, 66, 0.25);
+    }
+
+    .brand h1 {
+      font-size: 1.28rem;
+      font-weight: 700;
+      color: var(--navy);
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    /* Stepper */
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .step-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: left;
+      font-family: inherit;
+      color: var(--text-muted);
+    }
+
+    .step-pill:hover {
+      border-color: #94a3b8;
+      background: var(--surface-alt);
+    }
+
+    .step-pill.active {
+      border-color: var(--navy);
+      background: var(--navy);
+      color: #ffffff;
+      box-shadow: 0 6px 16px rgba(15, 41, 66, 0.18);
+    }
+
+    .step-pill.completed:not(.active) {
+      border-color: #93c5fd;
+      color: var(--navy);
+    }
+
+    .step-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: var(--bg);
+      color: var(--navy);
+      flex-shrink: 0;
+    }
+
+    .step-pill.active .step-num {
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+    }
+
+    .step-pill.completed:not(.active) .step-num {
+      background: var(--vessel-bg);
+      color: var(--vessel);
+    }
+
+    .step-meta {
+      min-width: 0;
+    }
+
+    .step-title {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .step-sub {
+      display: block;
+      font-size: 0.72rem;
+      opacity: 0.78;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Main Grid */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(320px, 450px) 1fr;
+      gap: 20px;
+      align-items: start;
+      flex: 1;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 16px 20px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface);
+    }
+
+    .card-header h2 {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .header-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .badge-vessel { background: var(--vessel-bg); color: var(--vessel); }
+    .badge-current { background: var(--current-bg); color: var(--current); }
+    .badge-result { background: var(--result-bg); color: var(--result); }
+    .badge-navy { background: var(--surface-elevated); color: var(--navy); }
+
+    .card-body {
+      padding: 20px;
+    }
+
+    .step-pane {
+      display: none;
+      animation: fadeIn 0.22s ease;
+    }
+
+    .step-pane.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .step-desc {
+      font-size: 0.87rem;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+
+    .step-desc strong {
+      color: var(--text);
+    }
+
+    /* Form Controls */
+    .field {
+      margin-bottom: 18px;
+    }
+
+    .field-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .field label {
+      font-size: 0.87rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .field-hint {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-wrap input[type="number"] {
+      width: 100%;
+      padding: 11px 78px 11px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface-alt);
+      transition: border-color 0.15s, background 0.15s;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .input-wrap input[type="number"]:focus {
+      outline: none;
+      border-color: var(--vessel);
+      background: #ffffff;
+    }
+
+    .unit-tag {
+      position: absolute;
+      right: 12px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: var(--bg);
+      padding: 3px 8px;
+      border-radius: 6px;
+      pointer-events: none;
+    }
+
+    .range-slider {
+      width: 100%;
+      margin-top: 8px;
+      accent-color: var(--vessel);
+      cursor: pointer;
+    }
+
+    .range-slider.current-accent {
+      accent-color: var(--current);
+    }
+
+    .range-slider.result-accent {
+      accent-color: var(--result);
+    }
+
+    .info-note {
+      background: var(--surface-alt);
+      border-left: 3px solid var(--vessel);
+      padding: 10px 12px;
+      border-radius: 0 8px 8px 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .info-note strong {
+      color: var(--text);
+    }
+
+    .info-note.current-note {
+      border-left-color: var(--current);
+    }
+
+    .target-box {
+      padding: 14px;
+      border-radius: 12px;
+      background: #f0fdf4;
+      border: 1px dashed #86efac;
+      margin-bottom: 18px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1.5px solid transparent;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: var(--navy);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: #173a5c;
+    }
+
+    .btn-success {
+      background: var(--result);
+      color: #ffffff;
+    }
+
+    .btn-success:hover {
+      background: #047857;
+    }
+
+    .btn-outline {
+      background: #ffffff;
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .btn-outline:hover {
+      border-color: #94a3b8;
+      background: var(--surface-alt);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-muted);
+      padding: 8px 10px;
+    }
+
+    .btn-ghost:hover {
+      color: var(--navy);
+      background: var(--bg);
+    }
+
+    .btn-icon-sm {
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      border-radius: 8px;
+    }
+
+    .wizard-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 16px;
+      margin-top: 8px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .footer-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    /* Alert Banner */
+    .alert {
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 500;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .alert-danger {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+    }
+
+    .alert-warn {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border: 1px solid #fde68a;
+    }
+
+    /* Summary Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .kpi-card {
+      padding: 14px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-alt);
+    }
+
+    .kpi-card.primary {
+      background: #ecfdf5;
+      border-color: #6ee7b7;
+    }
+
+    .kpi-card.vessel-highlight {
+      background: #f0f9ff;
+      border-color: #7dd3fc;
+    }
+
+    .kpi-label {
+      font-size: 0.73rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--navy);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+
+    .kpi-card.primary .kpi-value {
+      color: var(--result);
+    }
+
+    .kpi-card.vessel-highlight .kpi-value {
+      color: var(--vessel);
+    }
+
+    .kpi-sub {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .summary-section {
+      margin-bottom: 14px;
+    }
+
+    .summary-section h3 {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    .summary-table tr {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .summary-table tr:last-child {
+      border-bottom: none;
+    }
+
+    .summary-table td {
+      padding: 7px 2px;
+    }
+
+    .summary-table td:first-child {
+      color: var(--text-muted);
+    }
+
+    .summary-table td:last-child {
+      text-align: right;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Canvas Panel */
+    .canvas-panel .card-body {
+      padding: 16px;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 560px;
+      background: radial-gradient(circle at center, #ffffff 0%, #f8fafc 75%, #eef4fa 100%);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Canvas Tam Ekran Modu */
+    .canvas-panel.is-fullscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      border-radius: 0;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+    }
+
+    .canvas-panel.is-fullscreen .card-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      padding: 12px 18px 16px;
+    }
+
+    .canvas-panel.is-fullscreen .canvas-wrap {
+      flex: 1;
+      aspect-ratio: auto;
+      max-height: none;
+      height: 100%;
+    }
+
+    .canvas-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 0.8rem;
+    }
+
+    .legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .legend-swatch {
+      width: 18px;
+      height: 4px;
+      border-radius: 2px;
+    }
+
+    .live-readout {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .mini-stat {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+
+    .mini-stat span {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .mini-stat strong {
+      font-size: 0.92rem;
+      color: var(--navy);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Footer İmza */
+    .app-footer {
+      margin-top: 26px;
+      padding-top: 14px;
+      border-top: 1px solid #cbd5e1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .signature-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--navy);
+      font-weight: 700;
+    }
+
+    .signature-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--vessel);
+    }
+
+    .gemini-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid #cbd5e1;
+      color: var(--navy);
+      font-weight: 600;
+      font-size: 0.76rem;
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .stepper {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 480px) {
+      .app {
+        padding: 14px 10px 24px;
+      }
+
+      .brand h1 {
+        font-size: 1.1rem;
+      }
+
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .live-readout {
+        grid-template-columns: 1fr;
+      }
+
+      .step-pill {
+        padding: 8px 10px;
+      }
+
+      .app-footer {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+          </svg>
+        </div>
+        <div>
+          <h1>Akıntı Üçgeni (CTS Hesaplayıcı)</h1>
+          <p>Hedef rotayı tutturmak için gerekli tekne rotası ve canlı pusula diyagramı</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-outline" id="btnSampleGlobal" title="Hazır örnek verilerle doldur">
+          Örnek Veri Doldur
+        </button>
+        <button type="button" class="btn btn-outline" id="btnFullscreen" title="Tam Ekran Aç / Kapat">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <polyline points="9 21 3 21 3 15"></polyline>
+            <line x1="21" y1="3" x2="14" y2="10"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+          <span id="fullscreenText">Tam Ekran</span>
+        </button>
+        <button type="button" class="btn btn-outline" id="btnResetGlobal">
+          Sıfırla
+        </button>
+      </div>
+    </header>
+
+    <!-- Adım Çubuğu -->
+    <nav class="stepper" aria-label="Hesaplama Adımları">
+      <button type="button" class="step-pill active" data-step="1">
+        <span class="step-num">1</span>
+        <span class="step-meta">
+          <span class="step-title">Tekne Hızı</span>
+          <span class="step-sub">STW (Suya Göre)</span>
+        </span>
+      </button>
+      <button type="button" class="step-pill" data-step="2">
+        <span class="step-num">2</span>
+        <span class="step-meta">
+          <span class="step-title">Akıntı Bilgisi</span>
+          <span class="step-sub">Rate &amp; Set</span>
+        </span>
+      </button>
+      <button type="button" class="step-pill" data-step="3">
+        <span class="step-num">3</span>
+        <span class="step-meta">
+          <span class="step-title">Hedef Rota</span>
+          <span class="step-sub">İstenen COG &amp; Süre</span>
+        </span>
+      </button>
+      <button type="button" class="step-pill" data-step="4">
+        <span class="step-num">4</span>
+        <span class="step-meta">
+          <span class="step-title">Sonuç Özeti</span>
+          <span class="step-sub">CTS &amp; SOG Raporu</span>
+        </span>
+      </button>
+    </nav>
+
+    <main class="workspace">
+      <!-- Sol Panel: Adım Adım Sihirbaz -->
+      <section class="card">
+        <div class="card-header">
+          <h2 id="wizardTitle">Adım 1: Tekne / Gemi Hızı (STW)</h2>
+          <span class="badge badge-vessel" id="wizardBadge">Adım 1 / 4</span>
+        </div>
+
+        <div class="card-body">
+          <!-- ADIM 1 -->
+          <div class="step-pane active" id="step-1">
+            <p class="step-desc">
+              Teknenin suya göre seyir hızını (<strong>STW — Speed Through Water</strong>) girin. Bu hız, akıntıya karşı düzeltme açısının (CTS) hesaplanmasında kullanılır.
+            </p>
+
+            <div class="field">
+              <div class="field-top">
+                <label for="inputStw">Suya Göre Hız (STW)</label>
+                <span class="field-hint" id="hintStw">10.0 knot</span>
+              </div>
+              <div class="input-wrap">
+                <input type="number" id="inputStw" min="0" max="60" step="0.1" value="10" />
+                <span class="unit-tag">knot</span>
+              </div>
+              <input type="range" class="range-slider" id="rangeStw" min="0" max="30" step="0.5" value="10" />
+            </div>
+
+            <div class="info-note">
+              <strong>CTS Hesabı:</strong> Teknenizin sabit suya göre hızı (STW) ile akıntıyı dengeleyip hedef yer rotasında kalabilmeniz için verilmesi gereken dümen rotası (Course to Steer) hesaplanır.
+            </div>
+
+            <div class="wizard-footer">
+              <button type="button" class="btn btn-ghost" data-action="sample">Örnek Veri</button>
+              <div class="footer-right">
+                <button type="button" class="btn btn-outline" data-action="skip">Adımı Atla</button>
+                <button type="button" class="btn btn-primary" data-action="next">Sonraki Adım &rarr;</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ADIM 2 -->
+          <div class="step-pane" id="step-2">
+            <p class="step-desc">
+              Bölgedeki akıntının hızını (<strong>Drift / Rate</strong>) ve akıntının <em>aktığı yönü</em> (<strong>Set</strong>) girin.
+            </p>
+
+            <div class="field">
+              <div class="field-top">
+                <label for="inputRate">Akıntı Hızı (Drift / Rate)</label>
+                <span class="field-hint" id="hintRate">3.0 knot</span>
+              </div>
+              <div class="input-wrap">
+                <input type="number" id="inputRate" min="0" max="25" step="0.1" value="3" />
+                <span class="unit-tag">knot</span>
+              </div>
+              <input type="range" class="range-slider current-accent" id="rangeRate" min="0" max="15" step="0.1" value="3" />
+            </div>
+
+            <div class="field">
+              <div class="field-top">
+                <label for="inputSet">Akıntı Yönü (Set — Aktığı Yön)</label>
+                <span class="field-hint" id="hintSet">135.0° (GD)</span>
+              </div>
+              <div class="input-wrap">
+                <input type="number" id="inputSet" min="0" max="360" step="0.5" value="135" />
+                <span class="unit-tag">000°–360°</span>
+              </div>
+              <input type="range" class="range-slider current-accent" id="rangeSet" min="0" max="360" step="1" value="135" />
+            </div>
+
+            <div class="info-note current-note">
+              <strong>Denizcilik Kuralı:</strong> Rüzgar yönü estiği (geldiği) yöne göre, akıntı yönü (Set) ise <strong>aktığı (gittiği) yöne</strong> göre ifade edilir.
+            </div>
+
+            <div class="wizard-footer">
+              <button type="button" class="btn btn-outline" data-action="prev">&larr; Önceki Adım</button>
+              <div class="footer-right">
+                <button type="button" class="btn btn-ghost" data-action="skip-current">Akıntısız (0 kn)</button>
+                <button type="button" class="btn btn-primary" data-action="next">Sonraki Adım &rarr;</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ADIM 3 -->
+          <div class="step-pane" id="step-3">
+            <p class="step-desc">
+              İlerlemek istediğiniz <strong>Hedef Yer Rotasını (İstenen COG)</strong> ve isteğe bağlı seyir süresini belirleyin.
+            </p>
+
+            <div class="target-box">
+              <div class="field" style="margin-bottom: 0;">
+                <div class="field-top">
+                  <label for="inputTargetCog">Hedef Yer Rotası (İstenen COG / CMG)</label>
+                  <span class="field-hint" id="hintTargetCog">180.0° (G)</span>
+                </div>
+                <div class="input-wrap">
+                  <input type="number" id="inputTargetCog" min="0" max="360" step="0.5" value="180" />
+                  <span class="unit-tag">000°–360°</span>
+                </div>
+                <input type="range" class="range-slider result-accent" id="rangeTargetCog" min="0" max="360" step="1" value="180" />
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="field-top">
+                <label for="inputDuration">Seyir Süresi (İsteğe Bağlı — Mesafe Hesabı)</label>
+                <span class="field-hint" id="hintDuration">60 dk (1.00 saat)</span>
+              </div>
+              <div class="input-wrap">
+                <input type="number" id="inputDuration" min="1" max="1440" step="5" value="60" />
+                <span class="unit-tag">dakika</span>
+              </div>
+            </div>
+
+            <div id="step3Alert"></div>
+
+            <div class="wizard-footer">
+              <button type="button" class="btn btn-outline" data-action="prev">&larr; Önceki Adım</button>
+              <div class="footer-right">
+                <button type="button" class="btn btn-ghost" data-action="sample">Örnek Veri</button>
+                <button type="button" class="btn btn-success" data-action="next">Sonuçları Gör &rarr;</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ADIM 4: SONUÇ ÖZETİ -->
+          <div class="step-pane" id="step-4">
+            <div id="summaryAlert"></div>
+
+            <div class="kpi-grid" id="summaryKpis"></div>
+
+            <div class="summary-section">
+              <h3>Girilen Veriler</h3>
+              <table class="summary-table" id="summaryInputs"></table>
+            </div>
+
+            <div class="summary-section">
+              <h3>Hesaplanan Değerler &amp; Bileşenler</h3>
+              <table class="summary-table" id="summaryOutputs"></table>
+            </div>
+
+            <div class="wizard-footer">
+              <button type="button" class="btn btn-outline" data-action="prev">&larr; Önceki Adım</button>
+              <div class="footer-right">
+                <button type="button" class="btn btn-outline" id="btnDownloadPng">PNG İndir</button>
+                <button type="button" class="btn btn-primary" id="btnNewCalc">Yeni Hesaplama Yap</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sağ / Alt Panel: Canlı HTML5 Canvas -->
+      <section class="card canvas-panel" id="canvasPanel">
+        <div class="card-header">
+          <h2>Canlı Akıntı Üçgeni Diyagramı</h2>
+          <div class="header-badges">
+            <span class="badge badge-navy" id="canvasActiveTag">Aktif: Tekne Hızı (STW)</span>
+            <button type="button" class="btn btn-outline btn-icon-sm" id="btnCanvasExpand" title="Diyagramı Büyüt / Küçült">
+              Büyüt
+            </button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="canvas-wrap">
+            <canvas id="triangleCanvas" aria-label="Akıntı Üçgeni Vektör Diyagramı"></canvas>
+          </div>
+
+          <div class="live-readout" id="liveReadout">
+            <div class="mini-stat">
+              <span>Gerekli Rota (CTS)</span>
+              <strong id="miniVal1">10.0 kn / 167.7°</strong>
+            </div>
+            <div class="mini-stat">
+              <span>Akıntı (Rate / Set)</span>
+              <strong id="miniVal2">3.0 kn / 135.0°</strong>
+            </div>
+            <div class="mini-stat">
+              <span>Hedef (SOG / COG)</span>
+              <strong id="miniVal3">11.89 kn / 180.0°</strong>
+            </div>
+          </div>
+
+          <div class="canvas-legend">
+            <div class="legend-items">
+              <span class="legend-item">
+                <span class="legend-swatch" style="background: var(--vessel);"></span>
+                Tekne CTS (&gt;)
+              </span>
+              <span class="legend-item">
+                <span class="legend-swatch" style="background: var(--current);"></span>
+                Akıntı (&gt;&gt;&gt;)
+              </span>
+              <span class="legend-item">
+                <span class="legend-swatch" style="background: var(--result);"></span>
+                Hedef Yer Rotası (&gt;&gt;)
+              </span>
+            </div>
+            <span style="color: var(--text-muted); font-size: 0.76rem;">Kuzey (N) = 000° | Saat yönü (+)</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Alt İmza -->
+    <footer class="app-footer">
+      <div class="signature-badge">
+        <span class="signature-dot"></span>
+        <span>Osman Akbulut · 2030</span>
+      </div>
+      <div class="gemini-tag">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 2C12.4 7.3 16.7 11.6 22 12C16.7 12.4 12.4 16.7 12 22C11.6 16.7 7.3 12.4 2 12C7.3 11.6 11.6 7.3 12 2Z" />
+        </svg>
+        <span>Gemini ile yapıldı</span>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Uygulama Durumu (Sadece CTS Modu)
+      const state = {
+        step: 1,
+        stw: 10,
+        rate: 3,
+        set: 135,
+        targetCog: 180,
+        durationMin: 60,
+        sampleIndex: 0
+      };
+
+      const SAMPLE_PRESETS = [
+        { stw: 10, rate: 3, set: 135, targetCog: 180, durationMin: 60 },
+        { stw: 12, rate: 3.5, set: 20, targetCog: 270, durationMin: 60 },
+        { stw: 9.5, rate: 7.1, set: 135, targetCog: 180, durationMin: 60 },
+        { stw: 14, rate: 4, set: 195, targetCog: 110, durationMin: 90 }
+      ];
+
+      // DOM Elemanları
+      const el = {
+        stepPills: document.querySelectorAll('.step-pill'),
+        stepPanes: document.querySelectorAll('.step-pane'),
+        wizardTitle: document.getElementById('wizardTitle'),
+        wizardBadge: document.getElementById('wizardBadge'),
+        canvasActiveTag: document.getElementById('canvasActiveTag'),
+        canvasPanel: document.getElementById('canvasPanel'),
+        canvas: document.getElementById('triangleCanvas'),
+
+        inputStw: document.getElementById('inputStw'),
+        rangeStw: document.getElementById('rangeStw'),
+        hintStw: document.getElementById('hintStw'),
+
+        inputRate: document.getElementById('inputRate'),
+        rangeRate: document.getElementById('rangeRate'),
+        hintRate: document.getElementById('hintRate'),
+
+        inputSet: document.getElementById('inputSet'),
+        rangeSet: document.getElementById('rangeSet'),
+        hintSet: document.getElementById('hintSet'),
+
+        inputTargetCog: document.getElementById('inputTargetCog'),
+        rangeTargetCog: document.getElementById('rangeTargetCog'),
+        hintTargetCog: document.getElementById('hintTargetCog'),
+
+        inputDuration: document.getElementById('inputDuration'),
+        hintDuration: document.getElementById('hintDuration'),
+
+        step3Alert: document.getElementById('step3Alert'),
+        summaryAlert: document.getElementById('summaryAlert'),
+        summaryKpis: document.getElementById('summaryKpis'),
+        summaryInputs: document.getElementById('summaryInputs'),
+        summaryOutputs: document.getElementById('summaryOutputs'),
+
+        miniVal1: document.getElementById('miniVal1'),
+        miniVal2: document.getElementById('miniVal2'),
+        miniVal3: document.getElementById('miniVal3'),
+
+        btnSampleGlobal: document.getElementById('btnSampleGlobal'),
+        btnFullscreen: document.getElementById('btnFullscreen'),
+        fullscreenText: document.getElementById('fullscreenText'),
+        btnCanvasExpand: document.getElementById('btnCanvasExpand'),
+        btnResetGlobal: document.getElementById('btnResetGlobal'),
+        btnNewCalc: document.getElementById('btnNewCalc'),
+        btnDownloadPng: document.getElementById('btnDownloadPng')
+      };
+
+      const ctx = el.canvas.getContext('2d');
+
+      // --- Matematik ve Navigasyon Yardımcıları ---
+      const DEG2RAD = Math.PI / 180;
+      const RAD2DEG = 180 / Math.PI;
+
+      function normAngle(deg) {
+        if (!Number.isFinite(deg)) return 0;
+        let a = deg % 360;
+        if (a < 0) a += 360;
+        if (Math.abs(a - 360) < 1e-9 || Math.abs(a) < 1e-9) a = 0;
+        return a;
+      }
+
+      function signedAngleDiff(fromDeg, toDeg) {
+        let diff = ((toDeg - fromDeg + 540) % 360) - 180;
+        if (Math.abs(diff) < 1e-7) return 0;
+        return diff;
+      }
+
+      function formatDeg(deg) {
+        if (deg === null || !Number.isFinite(deg)) return '—';
+        let rounded = Math.round(normAngle(deg) * 10) / 10;
+        if (rounded >= 360) rounded = 0;
+        return rounded.toFixed(1).padStart(5, '0') + '°';
+      }
+
+      function formatKn(val) {
+        if (val === null || !Number.isFinite(val)) return '—';
+        return val.toFixed(2) + ' kn';
+      }
+
+      function cardinalTR(deg) {
+        if (deg === null || !Number.isFinite(deg)) return '';
+        const dirs = ['K', 'KKD', 'KD', 'DKD', 'D', 'DGD', 'GD', 'GGD', 'G', 'GGB', 'GB', 'BGB', 'B', 'BKB', 'KB', 'KKB'];
+        const idx = Math.round(normAngle(deg) / 22.5) % 16;
+        return dirs[idx];
+      }
+
+      function sideLabelTR(diffDeg) {
+        if (Math.abs(diffDeg) < 0.05) return '0.0° (Sapma yok)';
+        const dir = diffDeg > 0 ? 'Sancak' : 'İskele';
+        return `${Math.abs(diffDeg).toFixed(1)}° ${dir}`;
+      }
+
+      function polarToXY(speed, bearingDeg) {
+        const rad = normAngle(bearingDeg) * DEG2RAD;
+        return {
+          x: speed * Math.sin(rad), // Doğu (+)
+          y: speed * Math.cos(rad)  // Kuzey (+)
+        };
+      }
+
+      // --- CTS Akıntı Üçgeni Hesaplaması ---
+      function calculateTriangle() {
+        const stw = Math.max(0, Number(state.stw) || 0);
+        const rate = Math.max(0, Number(state.rate) || 0);
+        const set = normAngle(Number(state.set) || 0);
+        const targetCog = normAngle(Number(state.targetCog) || 0);
+        const durationHours = Math.max(1, Number(state.durationMin) || 60) / 60;
+
+        const currentVec = polarToXY(rate, set);
+
+        let possible = true;
+        let error = null;
+        let warning = null;
+        let cts = null;
+        let sog = 0;
+        let crabAngle = 0;
+        let vesselVec = { x: 0, y: 0 };
+        let groundVec = { x: 0, y: 0 };
+
+        if (stw < 1e-9 && rate < 1e-9) {
+          cts = targetCog;
+          sog = 0;
+          warning = 'Tekne hızı ve akıntı hızı 0 knot; gemi hareketsizdir.';
+        } else if (stw < 1e-9 && rate >= 1e-9) {
+          const diff = Math.abs(signedAngleDiff(set, targetCog));
+          if (diff < 0.05) {
+            cts = targetCog;
+            sog = rate;
+            groundVec = { ...currentVec };
+            warning = 'Tekne hızı 0 knot; ancak akıntı doğrudan hedef rota yönünde olduğu için gemi hedef rotada sürüklenir.';
+          } else {
+            possible = false;
+            error = 'Tekne hızı (STW) 0 knot iken akıntıya karşı hedef rota tutturulamaz. Lütfen 0\'dan büyük bir STW değeri girin.';
+          }
+        } else if (rate < 1e-9) {
+          cts = targetCog;
+          sog = stw;
+          crabAngle = 0;
+          vesselVec = polarToXY(stw, cts);
+          groundVec = { ...vesselVec };
+        } else {
+          const alphaRad = (set - targetCog) * DEG2RAD;
+          const crossTrack = rate * Math.sin(alphaRad);
+          const alongTrack = rate * Math.cos(alphaRad);
+          const sinBeta = -crossTrack / stw;
+
+          if (Math.abs(sinBeta) > 1 + 1e-9) {
+            possible = false;
+            error = `Akıntının yanal bileşeni (${Math.abs(crossTrack).toFixed(2)} kn), teknenin suya göre hızından (${stw.toFixed(2)} kn) büyük! Bu hızla hedef rota tutturulamaz.`;
+          } else {
+            const clampedSin = Math.max(-1, Math.min(1, sinBeta));
+            const betaRad = Math.asin(clampedSin);
+            crabAngle = betaRad * RAD2DEG;
+            const forwardWater = stw * Math.cos(betaRad);
+            sog = forwardWater + alongTrack;
+
+            if (sog < -1e-6) {
+              possible = false;
+              error = `Karşı akıntı çok güçlü (net yer hızı ${sog.toFixed(2)} kn). Tekne hedef rotada ileri yol alamıyor.`;
+            } else {
+              cts = normAngle(targetCog + crabAngle);
+              if (Math.abs(sog) <= 1e-6) {
+                sog = 0;
+                warning = 'Karşı akıntı tekne ileri bileşenini tamamen sıfırlıyor (SOG = 0.00 kn); gemi olduğu yerde sayıyor.';
+              }
+              vesselVec = polarToXY(stw, cts);
+              groundVec = {
+                x: vesselVec.x + currentVec.x,
+                y: vesselVec.y + currentVec.y
+              };
+            }
+          }
+        }
+
+        return {
+          possible,
+          warning,
+          error,
+          stw,
+          vesselBearing: cts,
+          rate,
+          set,
+          sog,
+          cog: possible ? targetCog : null,
+          targetCog,
+          angleDiff: crabAngle,
+          vesselVec,
+          currentVec,
+          groundVec,
+          durationHours
+        };
+      }
+
+      // --- UI Güncelleme ---
+      const STEP_INFO = {
+        1: { title: 'Adım 1: Tekne / Gemi Hızı (STW)', badge: 'Adım 1 / 4', badgeClass: 'badge-vessel', canvasTag: 'Aktif: Tekne Hızı (STW)' },
+        2: { title: 'Adım 2: Akıntı Bilgisi (Rate & Set)', badge: 'Adım 2 / 4', badgeClass: 'badge-current', canvasTag: 'Aktif: Akıntı Vektörü (Set/Drift)' },
+        3: { title: 'Adım 3: Hedef Yer Rotası (İstenen COG)', badge: 'Adım 3 / 4', badgeClass: 'badge-result', canvasTag: 'Aktif: Hedef Rota & CTS' },
+        4: { title: 'Adım 4: Hesaplama Özeti (CTS)', badge: 'Tamamlandı', badgeClass: 'badge-result', canvasTag: 'Tamamlanmış Akıntı Üçgeni' }
+      };
+
+      function setStep(stepNum) {
+        state.step = Math.max(1, Math.min(4, stepNum));
+
+        el.stepPills.forEach(pill => {
+          const s = Number(pill.dataset.step);
+          pill.classList.toggle('active', s === state.step);
+          pill.classList.toggle('completed', s < state.step);
+        });
+
+        el.stepPanes.forEach(pane => {
+          pane.classList.toggle('active', pane.id === `step-${state.step}`);
+        });
+
+        const info = STEP_INFO[state.step];
+        el.wizardTitle.textContent = info.title;
+        el.wizardBadge.textContent = info.badge;
+        el.wizardBadge.className = `badge ${info.badgeClass}`;
+        el.canvasActiveTag.textContent = info.canvasTag;
+
+        updateAll();
+      }
+
+      function syncInputsFromState() {
+        el.inputStw.value = state.stw;
+        el.rangeStw.value = Math.min(30, state.stw);
+
+        el.inputRate.value = state.rate;
+        el.rangeRate.value = Math.min(15, state.rate);
+
+        el.inputSet.value = state.set;
+        el.rangeSet.value = normAngle(state.set);
+
+        el.inputTargetCog.value = state.targetCog;
+        el.rangeTargetCog.value = normAngle(state.targetCog);
+
+        el.inputDuration.value = state.durationMin;
+      }
+
+      function renderHints() {
+        const stw = Math.max(0, Number(state.stw) || 0);
+        const rate = Math.max(0, Number(state.rate) || 0);
+        const set = normAngle(Number(state.set) || 0);
+        const tgt = normAngle(Number(state.targetCog) || 0);
+        const dur = Math.max(1, Number(state.durationMin) || 60);
+
+        el.hintStw.textContent = `${stw.toFixed(1)} knot`;
+        el.hintRate.textContent = `${rate.toFixed(1)} knot`;
+        el.hintSet.textContent = `${formatDeg(set)} (${cardinalTR(set)})`;
+        el.hintTargetCog.textContent = `${formatDeg(tgt)} (${cardinalTR(tgt)})`;
+        el.hintDuration.textContent = `${dur} dk (${(dur / 60).toFixed(2)} saat)`;
+      }
+
+      function renderAlertsAndSummary(res) {
+        const alertHtml = res.error
+          ? `<div class="alert alert-danger"><span>&#9888;</span><div>${res.error}</div></div>`
+          : res.warning
+            ? `<div class="alert alert-warn"><span>&#8505;</span><div>${res.warning}</div></div>`
+            : '';
+
+        el.step3Alert.innerHTML = state.step === 3 ? alertHtml : '';
+        el.summaryAlert.innerHTML = alertHtml;
+
+        // Canlı Alt Özet Çubuğu (Canvas Altı)
+        el.miniVal1.textContent = res.possible ? `${res.stw.toFixed(1)} kn / ${formatDeg(res.vesselBearing)}` : 'Hesaplanamadı';
+        el.miniVal2.textContent = `${res.rate.toFixed(1)} kn / ${formatDeg(res.set)}`;
+        el.miniVal3.textContent = res.possible ? `${res.sog.toFixed(2)} kn / ${formatDeg(res.targetCog)}` : 'Rota Tutturulamaz';
+
+        // Adım 4 KPI Kartları
+        el.summaryKpis.innerHTML = `
+          <div class="kpi-card vessel-highlight">
+            <div class="kpi-label">Verilecek Rota (CTS)</div>
+            <div class="kpi-value">${res.possible ? formatDeg(res.vesselBearing) : 'İmkansız'}</div>
+            <div class="kpi-sub">${res.possible ? cardinalTR(res.vesselBearing) + ' — ' + sideLabelTR(res.angleDiff) : 'STW hızını artırın'}</div>
+          </div>
+          <div class="kpi-card primary">
+            <div class="kpi-label">Oluşacak Yer Hızı (SOG)</div>
+            <div class="kpi-value">${res.possible ? formatKn(res.sog) : '—'}</div>
+            <div class="kpi-sub">${res.possible ? (res.sog * res.durationHours).toFixed(2) + ' NM (' + Math.round(res.durationHours * 60) + ' dk)' : 'Hedef rota tutturulamadı'}</div>
+          </div>
+        `;
+
+        // Girilenler Tablosu
+        const inputRows = [
+          ['Tekne Suya Göre Hızı (STW)', formatKn(res.stw)],
+          ['Akıntı Hızı (Drift / Rate)', formatKn(res.rate)],
+          ['Akıntı Yönü (Set)', `${formatDeg(res.set)} (${cardinalTR(res.set)})`],
+          ['Hedef Yer Rotası (İstenen COG)', `${formatDeg(res.targetCog)} (${cardinalTR(res.targetCog)})`],
+          ['Seyir Süresi', `${Math.round(res.durationHours * 60)} dakika`]
+        ];
+        el.summaryInputs.innerHTML = inputRows
+          .map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`)
+          .join('');
+
+        // Hesaplananlar Tablosu
+        const outputRows = res.possible ? [
+          ['Gerekli Tekne Rotası (CTS)', `${formatDeg(res.vesselBearing)} (${cardinalTR(res.vesselBearing)})`],
+          ['Oluşacak Yer Hızı (SOG)', formatKn(res.sog)],
+          ['Düzeltme Açısı (Crab Angle)', sideLabelTR(res.angleDiff)],
+          ['Kat Edilen Mesafe', `${(res.sog * res.durationHours).toFixed(2)} NM`],
+          ['Sürüklenme Mesafesi', `${(res.rate * res.durationHours).toFixed(2)} NM`],
+          ['Sonuç Doğu / Kuzey Bileşeni', `ΔE: ${res.groundVec.x >= 0 ? '+' : ''}${res.groundVec.x.toFixed(2)} kn | ΔN: ${res.groundVec.y >= 0 ? '+' : ''}${res.groundVec.y.toFixed(2)} kn`]
+        ] : [
+          ['Durum', 'Mevcut verilerle hedef rota tutturulamaz'],
+          ['Akıntı Doğu / Kuzey Bileşeni', `ΔE: ${res.currentVec.x >= 0 ? '+' : ''}${res.currentVec.x.toFixed(2)} kn | ΔN: ${res.currentVec.y >= 0 ? '+' : ''}${res.currentVec.y.toFixed(2)} kn`]
+        ];
+
+        el.summaryOutputs.innerHTML = outputRows
+          .map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`)
+          .join('');
+      }
+
+      // --- HTML5 Canvas Çizim Motoru (Açık / Beyaz Tema) ---
+      function resizeCanvas() {
+        const rect = el.canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(260, Math.floor(rect.width));
+        const h = Math.max(260, Math.floor(rect.height));
+
+        if (el.canvas.width !== Math.floor(w * dpr) || el.canvas.height !== Math.floor(h * dpr)) {
+          el.canvas.width = Math.floor(w * dpr);
+          el.canvas.height = Math.floor(h * dpr);
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { w, h };
+      }
+
+      function drawChevrons(x1, y1, x2, y2, count, color, size) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len = Math.hypot(dx, dy);
+        if (len < 24) return;
+
+        const angle = Math.atan2(dy, dx);
+        const ux = dx / len;
+        const uy = dy / len;
+        const midX = (x1 + x2) / 2;
+        const midY = (y1 + y2) / 2;
+        const spacing = 7;
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        for (let i = 0; i < count; i++) {
+          const offset = (i - (count - 1) / 2) * spacing;
+          const px = midX + ux * offset;
+          const py = midY + uy * offset;
+
+          ctx.beginPath();
+          ctx.moveTo(px - size * Math.cos(angle - 0.55), py - size * Math.sin(angle - 0.55));
+          ctx.lineTo(px, py);
+          ctx.lineTo(px - size * Math.cos(angle + 0.55), py - size * Math.sin(angle + 0.55));
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawVector(p1, p2, options) {
+        const { color, width, alpha, highlight, chevrons, dashed } = options;
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const len = Math.hypot(dx, dy);
+        if (len < 1.5) return;
+
+        const angle = Math.atan2(dy, dx);
+        const headLen = Math.min(13, Math.max(8, len * 0.25));
+        const endX = p2.x - (headLen * 0.65) * Math.cos(angle);
+        const endY = p2.y - (headLen * 0.65) * Math.sin(angle);
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        if (highlight) {
+          ctx.save();
+          ctx.strokeStyle = color;
+          ctx.globalAlpha = 0.22;
+          ctx.lineWidth = width + 8;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Çizgi
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.lineCap = 'round';
+        if (dashed) ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(endX, endY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Ok Ucu
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(p2.x, p2.y);
+        ctx.lineTo(p2.x - headLen * Math.cos(angle - 0.42), p2.y - headLen * Math.sin(angle - 0.42));
+        ctx.lineTo(p2.x - headLen * Math.cos(angle + 0.42), p2.y - headLen * Math.sin(angle + 0.42));
+        ctx.closePath();
+        ctx.fill();
+
+        // Denizcilik ok işareti (>, >>, >>>)
+        if (chevrons && len > 38) {
+          drawChevrons(p1.x, p1.y, p2.x, p2.y, chevrons, color, 5.5);
+        }
+
+        ctx.restore();
+      }
+
+      // Çerçevesiz uyarı/durum etiketi
+      function drawPlainStatusLabel(text, x, y, color, alpha, canvasW, canvasH) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.font = '700 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        const w = ctx.measureText(text).width;
+        const cx = Math.max(w / 2 + 8, Math.min(canvasW - w / 2 - 8, x));
+        const cy = Math.max(14, Math.min(canvasH - 14, y));
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.strokeText(text, cx, cy);
+
+        ctx.fillStyle = color;
+        ctx.fillText(text, cx, cy);
+        ctx.restore();
+      }
+
+      // Vektör çizgisine paralel, çerçevesiz metin etiketi
+      function drawParallelVectorLabel(text, p1, p2, centroid, options) {
+        const { color, alpha, canvasW, canvasH, offsetDist = 14, fallbackSign = 1 } = options;
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const len = Math.hypot(dx, dy);
+        if (len < 2) return;
+
+        let textAngle = Math.atan2(dy, dx);
+        if (textAngle > Math.PI / 2 - 1e-4) {
+          textAngle -= Math.PI;
+        } else if (textAngle < -Math.PI / 2 - 1e-4) {
+          textAngle += Math.PI;
+        }
+
+        const mx = (p1.x + p2.x) / 2;
+        const my = (p1.y + p2.y) / 2;
+        let nx = -dy / len;
+        let ny = dx / len;
+
+        const toMidX = mx - centroid.x;
+        const toMidY = my - centroid.y;
+        const dot = nx * toMidX + ny * toMidY;
+
+        if (Math.abs(dot) < 1e-2) {
+          nx *= fallbackSign;
+          ny *= fallbackSign;
+        } else if (dot < 0) {
+          nx = -nx;
+          ny = -ny;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.font = '700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        const w = ctx.measureText(text).width;
+        const h = 14;
+
+        const cosA = Math.abs(Math.cos(textAngle));
+        const sinA = Math.abs(Math.sin(textAngle));
+        const boundHalfW = (w / 2) * cosA + (h / 2) * sinA;
+        const boundHalfH = (w / 2) * sinA + (h / 2) * cosA;
+
+        const rawX = mx + nx * offsetDist;
+        const rawY = my + ny * offsetDist;
+        const cx = Math.max(boundHalfW + 6, Math.min(canvasW - boundHalfW - 6, rawX));
+        const cy = Math.max(boundHalfH + 6, Math.min(canvasH - boundHalfH - 6, rawY));
+
+        ctx.translate(cx, cy);
+        ctx.rotate(textAngle);
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        // Beyaz pusula çizgileri üzerinde okunurluk için beyaz hale (çerçevesiz)
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.strokeText(text, 0, 0);
+
+        ctx.fillStyle = color;
+        ctx.fillText(text, 0, 0);
+        ctx.restore();
+      }
+
+      function drawCompassRose(cx, cy, radius, maxKnots) {
+        ctx.save();
+
+        // Dış Pusula Çemberi
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Ölçek Halkaları (Knot)
+        const stepKn = maxKnots <= 6 ? 2 : maxKnots <= 15 ? 5 : maxKnots <= 30 ? 10 : 15;
+        ctx.font = '600 10px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        ctx.fillStyle = '#94a3b8';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+
+        for (let k = stepKn; k < maxKnots * 0.96; k += stepKn) {
+          const r = (k / maxKnots) * radius;
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([3, 4]);
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillText(`${k} kn`, cx + 4, cy - r + 8);
+        }
+
+        // Ana Eksenler (K-G, D-B)
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - radius);
+        ctx.lineTo(cx, cy + radius);
+        ctx.moveTo(cx - radius, cy);
+        ctx.lineTo(cx + radius, cy);
+        ctx.stroke();
+
+        // Derece Çentikleri
+        for (let deg = 0; deg < 360; deg += 10) {
+          const rad = (deg - 90) * DEG2RAD;
+          const isMajor = deg % 90 === 0;
+          const isMid = deg % 30 === 0;
+          const inner = radius - (isMajor ? 10 : isMid ? 7 : 4);
+
+          ctx.strokeStyle = isMajor ? '#0f2942' : isMid ? '#64748b' : '#cbd5e1';
+          ctx.lineWidth = isMajor ? 2 : isMid ? 1.2 : 1;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(rad) * inner, cy + Math.sin(rad) * inner);
+          ctx.lineTo(cx + Math.cos(rad) * radius, cy + Math.sin(rad) * radius);
+          ctx.stroke();
+
+          if (isMid && !isMajor) {
+            const labelR = radius + 14;
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '600 9.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(String(deg).padStart(3, '0') + '°', cx + Math.cos(rad) * labelR, cy + Math.sin(rad) * labelR);
+          }
+        }
+
+        // Ana Yön Etiketleri (N yukarıda)
+        const cardinals = [
+          { text: 'N', deg: 0, color: '#dc2626' },
+          { text: 'E', deg: 90, color: '#0f2942' },
+          { text: 'S', deg: 180, color: '#0f2942' },
+          { text: 'W', deg: 270, color: '#0f2942' }
+        ];
+        ctx.font = '800 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        cardinals.forEach(c => {
+          const rad = (c.deg - 90) * DEG2RAD;
+          const lr = radius + 16;
+          ctx.fillStyle = c.color;
+          ctx.fillText(c.text, cx + Math.cos(rad) * lr, cy + Math.sin(rad) * lr);
+        });
+
+        // Kuzey Ok Üçgeni
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - radius - 2);
+        ctx.lineTo(cx - 4.5, cy - radius + 7);
+        ctx.lineTo(cx + 4.5, cy - radius + 7);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawDiagram(res) {
+        const { w, h } = resizeCanvas();
+        ctx.clearRect(0, 0, w, h);
+
+        const cx = w / 2;
+        const cy = h / 2;
+        const compassR = Math.min(w, h) * 0.40;
+
+        // Dinamik Ölçekleme
+        const pointsKn = [{ x: 0, y: 0 }, res.currentVec];
+        if (res.possible) {
+          pointsKn.push(res.groundVec);
+        } else {
+          pointsKn.push({ x: res.currentVec.x + res.stw, y: res.currentVec.y });
+          pointsKn.push({ x: res.currentVec.x - res.stw, y: res.currentVec.y });
+        }
+
+        let maxDist = 0;
+        pointsKn.forEach(p => {
+          const d = Math.hypot(p.x, p.y);
+          if (d > maxDist) maxDist = d;
+        });
+        const maxKnots = Math.max(5, Math.ceil((maxDist * 1.22) / 2) * 2);
+        const scale = compassR / maxKnots;
+
+        const toPx = (vec) => ({
+          x: cx + vec.x * scale,
+          y: cy - vec.y * scale
+        });
+
+        drawCompassRose(cx, cy, compassR, maxKnots);
+
+        const O = { x: cx, y: cy };
+
+        // Adım vurgusu opaklıkları
+        const vesselHi = state.step === 1 || state.step === 4;
+        const currentHi = state.step === 2 || state.step === 4;
+        const resultHi = state.step === 3 || state.step === 4;
+
+        const vesselAlpha = state.step === 1 || state.step === 4 ? 1 : 0.72;
+        const currentAlpha = state.step === 2 || state.step === 4 ? 1 : (state.step === 1 ? 0.35 : 0.78);
+        const resultAlpha = state.step === 3 || state.step === 4 ? 1 : (state.step === 1 ? 0.30 : 0.72);
+
+        // Hedef Rota kılavuz çizgisi ve STW pergel yayı
+        const targetDir = polarToXY(1, res.targetCog);
+        const guideEnd = {
+          x: cx + targetDir.x * compassR,
+          y: cy - targetDir.y * compassR
+        };
+        ctx.save();
+        ctx.strokeStyle = '#059669';
+        ctx.globalAlpha = state.step >= 3 ? 0.45 : 0.25;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(O.x, O.y);
+        ctx.lineTo(guideEnd.x, guideEnd.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (res.stw > 0) {
+          const P = toPx(res.currentVec);
+          ctx.strokeStyle = '#0284c7';
+          ctx.globalAlpha = res.possible ? 0.16 : 0.35;
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.arc(P.x, P.y, res.stw * scale, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Tüm hızlar 0 ise sade durum etiketi
+        if (res.stw < 1e-6 && res.rate < 1e-6) {
+          ctx.save();
+          ctx.fillStyle = '#0f2942';
+          ctx.beginPath();
+          ctx.arc(O.x, O.y, 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+          drawPlainStatusLabel('Hız 0 kn — Vektör için değer girin', cx, cy + 28, '#475569', 0.95, w, h);
+          return;
+        }
+
+        // CTS Çizimi: Akıntı (O -> P), Tekne CTS (P -> B), Hedef Yer Rotası (O -> B)
+        const P = toPx(res.currentVec);
+        const B = res.possible ? toPx(res.groundVec) : P;
+        const centroid = {
+          x: (O.x + P.x + B.x) / 3,
+          y: (O.y + P.y + B.y) / 3
+        };
+
+        // Akıntı Vektörü (O -> P)
+        drawVector(O, P, {
+          color: '#ea580c',
+          width: currentHi ? 3.2 : 2.3,
+          alpha: currentAlpha,
+          highlight: state.step === 2,
+          chevrons: 3
+        });
+
+        if (res.possible) {
+          // Gerekli Tekne Vektörü (P -> B)
+          drawVector(P, B, {
+            color: '#0284c7',
+            width: vesselHi || state.step === 3 ? 3.2 : 2.4,
+            alpha: state.step === 3 ? 1 : vesselAlpha,
+            highlight: state.step === 1 || state.step === 3,
+            chevrons: 1
+          });
+
+          // Hedef / Gerçek Yer Vektörü (O -> B)
+          drawVector(O, B, {
+            color: '#059669',
+            width: resultHi ? 3.5 : 2.4,
+            alpha: resultAlpha,
+            highlight: state.step === 3,
+            chevrons: 2
+          });
+
+          if (res.rate > 0.01) {
+            drawParallelVectorLabel(
+              `Akıntı ${res.rate.toFixed(1)} kn · ${formatDeg(res.set)}`,
+              O, P, centroid,
+              { color: '#c2410c', alpha: currentAlpha, canvasW: w, canvasH: h, offsetDist: 14, fallbackSign: 1 }
+            );
+          }
+          if (res.stw > 0.01) {
+            drawParallelVectorLabel(
+              `CTS ${formatDeg(res.vesselBearing)} · ${res.stw.toFixed(1)} kn`,
+              P, B, centroid,
+              { color: '#0369a1', alpha: state.step === 3 ? 1 : vesselAlpha, canvasW: w, canvasH: h, offsetDist: 14, fallbackSign: 1 }
+            );
+          }
+          if (res.sog > 0.01) {
+            drawParallelVectorLabel(
+              `Hedef ${formatDeg(res.targetCog)} · SOG ${res.sog.toFixed(1)} kn`,
+              O, B, centroid,
+              { color: '#047857', alpha: resultAlpha, canvasW: w, canvasH: h, offsetDist: 15, fallbackSign: -1 }
+            );
+          }
+        } else {
+          if (res.rate > 0.01) {
+            drawParallelVectorLabel(
+              `Akıntı ${res.rate.toFixed(1)} kn · ${formatDeg(res.set)}`,
+              O, P, { x: cx, y: cy + 40 },
+              { color: '#c2410c', alpha: 1, canvasW: w, canvasH: h, offsetDist: 14, fallbackSign: 1 }
+            );
+          }
+          drawPlainStatusLabel('STW yetersiz — Hedef rota kesilemiyor', cx, cy + compassR - 18, '#dc2626', 1, w, h);
+        }
+
+        // Başlangıç Noktası (O)
+        ctx.save();
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#0f2942';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(O.x, O.y, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function updateAll() {
+        renderHints();
+        const res = calculateTriangle();
+        renderAlertsAndSummary(res);
+        drawDiagram(res);
+      }
+
+      // --- Etkileşim & Olay Dinleyicileri ---
+      function bindNumberAndRange(numInput, rangeInput, key, isAngle) {
+        numInput.addEventListener('input', () => {
+          const val = parseFloat(numInput.value);
+          if (Number.isFinite(val)) {
+            state[key] = isAngle ? normAngle(val) : Math.max(0, val);
+            rangeInput.value = isAngle ? state[key] : Math.min(Number(rangeInput.max), state[key]);
+          } else {
+            state[key] = 0;
+          }
+          updateAll();
+        });
+
+        rangeInput.addEventListener('input', () => {
+          const val = parseFloat(rangeInput.value);
+          state[key] = isAngle ? normAngle(val) : Math.max(0, val);
+          numInput.value = state[key];
+          updateAll();
+        });
+      }
+
+      bindNumberAndRange(el.inputStw, el.rangeStw, 'stw', false);
+      bindNumberAndRange(el.inputRate, el.rangeRate, 'rate', false);
+      bindNumberAndRange(el.inputSet, el.rangeSet, 'set', true);
+      bindNumberAndRange(el.inputTargetCog, el.rangeTargetCog, 'targetCog', true);
+
+      el.inputDuration.addEventListener('input', () => {
+        const val = parseFloat(el.inputDuration.value);
+        state.durationMin = Number.isFinite(val) && val > 0 ? val : 60;
+        updateAll();
+      });
+
+      // Adım Çubuğu Tıklamaları
+      el.stepPills.forEach(pill => {
+        pill.addEventListener('click', () => {
+          setStep(Number(pill.dataset.step));
+        });
+      });
+
+      // Sihirbaz İleri / Geri / Atla / Örnek Butonları
+      document.querySelectorAll('[data-action]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const action = btn.dataset.action;
+          if (action === 'next') setStep(state.step + 1);
+          if (action === 'prev') setStep(state.step - 1);
+          if (action === 'skip') setStep(state.step + 1);
+          if (action === 'skip-current') {
+            state.rate = 0;
+            syncInputsFromState();
+            setStep(state.step + 1);
+          }
+          if (action === 'sample') loadSample();
+        });
+      });
+
+      function loadSample() {
+        const preset = SAMPLE_PRESETS[state.sampleIndex % SAMPLE_PRESETS.length];
+        state.sampleIndex++;
+        state.stw = preset.stw;
+        state.rate = preset.rate;
+        state.set = preset.set;
+        state.targetCog = preset.targetCog;
+        state.durationMin = preset.durationMin;
+        syncInputsFromState();
+        updateAll();
+      }
+
+      function resetAll() {
+        state.stw = 0;
+        state.rate = 0;
+        state.set = 0;
+        state.targetCog = 0;
+        state.durationMin = 60;
+        syncInputsFromState();
+        setStep(1);
+      }
+
+      // --- Tam Ekran İşlevleri ---
+      function toggleAppFullscreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      }
+
+      function toggleCanvasExpand() {
+        const expanded = el.canvasPanel.classList.toggle('is-fullscreen');
+        el.btnCanvasExpand.textContent = expanded ? 'Küçült' : 'Büyüt';
+        drawDiagram(calculateTriangle());
+      }
+
+      document.addEventListener('fullscreenchange', () => {
+        el.fullscreenText.textContent = document.fullscreenElement ? 'Tam Ekrandan Çık' : 'Tam Ekran';
+        drawDiagram(calculateTriangle());
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && el.canvasPanel.classList.contains('is-fullscreen')) {
+          el.canvasPanel.classList.remove('is-fullscreen');
+          el.btnCanvasExpand.textContent = 'Büyüt';
+          drawDiagram(calculateTriangle());
+        }
+      });
+
+      el.btnFullscreen.addEventListener('click', toggleAppFullscreen);
+      el.btnCanvasExpand.addEventListener('click', toggleCanvasExpand);
+      el.btnSampleGlobal.addEventListener('click', loadSample);
+      el.btnResetGlobal.addEventListener('click', resetAll);
+      el.btnNewCalc.addEventListener('click', resetAll);
+
+      el.btnDownloadPng.addEventListener('click', () => {
+        const link = document.createElement('a');
+        link.download = 'akinti-ucgeni-cts.png';
+        link.href = el.canvas.toDataURL('image/png');
+        link.click();
+      });
+
+      window.addEventListener('resize', () => {
+        drawDiagram(calculateTriangle());
+      });
+
+      // İlk Yükleme
+      syncInputsFromState();
+      setStep(1);
+    })();
+  </script>
+</body>
+</html>
