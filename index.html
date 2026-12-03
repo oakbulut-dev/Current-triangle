@@ -1,1971 +1,1989 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Akıntı Üçgeni (CTS Hesaplayıcı)</title>
-  <style>
-    :root {
-      --bg: #f1f5f9;
-      --bg-gradient: #e8f0f8;
-      --surface: #ffffff;
-      --surface-alt: #f8fafc;
-      --surface-elevated: #e2e8f0;
-      --border: #e2e8f0;
-      --text: #0f172a;
-      --text-muted: #64748b;
-      --navy: #0f2942;
-      --accent: #0284c7;
-      --vessel: #0284c7;
-      --vessel-bg: #e0f2fe;
-      --current: #ea580c;
-      --current-bg: #ffedd5;
-      --result: #059669;
-      --result-bg: #d1fae5;
-      --danger: #dc2626;
-      --danger-bg: #fee2e2;
-      --warn: #b45309;
-      --warn-bg: #fef3c7;
-      --radius: 14px;
-      --shadow: 0 10px 30px -12px rgba(15, 41, 66, 0.14);
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      background: linear-gradient(180deg, var(--bg-gradient) 0%, var(--bg) 240px);
-      color: var(--text);
-      min-height: 100vh;
-      line-height: 1.5;
-      display: flex;
-      flex-direction: column;
-    }
-
-    .app {
-      width: 100%;
-      max-width: 1240px;
-      margin: 0 auto;
-      padding: 20px 18px 28px;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-    }
-
-    /* Header */
-    .header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 18px;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .brand-icon {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
-      background: var(--navy);
-      color: #fff;
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-      box-shadow: 0 6px 16px rgba(15, 41, 66, 0.25);
-    }
-
-    .brand h1 {
-      font-size: 1.28rem;
-      font-weight: 700;
-      color: var(--navy);
-      letter-spacing: -0.02em;
-    }
-
-    .brand p {
-      font-size: 0.84rem;
-      color: var(--text-muted);
-    }
-
-    .header-actions {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
-
-    /* Stepper */
-    .stepper {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin-bottom: 18px;
-    }
-
-    .step-pill {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      background: var(--surface);
-      border: 1.5px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 12px;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      text-align: left;
-      font-family: inherit;
-      color: var(--text-muted);
-    }
-
-    .step-pill:hover {
-      border-color: #94a3b8;
-      background: var(--surface-alt);
-    }
-
-    .step-pill.active {
-      border-color: var(--navy);
-      background: var(--navy);
-      color: #ffffff;
-      box-shadow: 0 6px 16px rgba(15, 41, 66, 0.18);
-    }
-
-    .step-pill.completed:not(.active) {
-      border-color: #93c5fd;
-      color: var(--navy);
-    }
-
-    .step-num {
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      display: grid;
-      place-items: center;
-      font-size: 0.8rem;
-      font-weight: 700;
-      background: var(--bg);
-      color: var(--navy);
-      flex-shrink: 0;
-    }
-
-    .step-pill.active .step-num {
-      background: rgba(255, 255, 255, 0.2);
-      color: #ffffff;
-    }
-
-    .step-pill.completed:not(.active) .step-num {
-      background: var(--vessel-bg);
-      color: var(--vessel);
-    }
-
-    .step-meta {
-      min-width: 0;
-    }
-
-    .step-title {
-      display: block;
-      font-size: 0.84rem;
-      font-weight: 600;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .step-sub {
-      display: block;
-      font-size: 0.72rem;
-      opacity: 0.78;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    /* Main Grid */
-    .workspace {
-      display: grid;
-      grid-template-columns: minmax(320px, 450px) 1fr;
-      gap: 20px;
-      align-items: start;
-      flex: 1;
-    }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      overflow: hidden;
-    }
-
-    .card-header {
-      padding: 16px 20px 14px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      background: var(--surface);
-    }
-
-    .card-header h2 {
-      font-size: 1.02rem;
-      font-weight: 700;
-      color: var(--navy);
-    }
-
-    .header-badges {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.74rem;
-      font-weight: 600;
-      padding: 4px 10px;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
-
-    .badge-vessel { background: var(--vessel-bg); color: var(--vessel); }
-    .badge-current { background: var(--current-bg); color: var(--current); }
-    .badge-result { background: var(--result-bg); color: var(--result); }
-    .badge-navy { background: var(--surface-elevated); color: var(--navy); }
-
-    .card-body {
-      padding: 20px;
-    }
-
-    .step-pane {
-      display: none;
-      animation: fadeIn 0.22s ease;
-    }
-
-    .step-pane.active {
-      display: block;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(4px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .step-desc {
-      font-size: 0.87rem;
-      color: var(--text-muted);
-      margin-bottom: 18px;
-    }
-
-    .step-desc strong {
-      color: var(--text);
-    }
-
-    /* Form Controls */
-    .field {
-      margin-bottom: 18px;
-    }
-
-    .field-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 6px;
-    }
-
-    .field label {
-      font-size: 0.87rem;
-      font-weight: 600;
-      color: var(--text);
-    }
-
-    .field-hint {
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: var(--text-muted);
-    }
-
-    .input-wrap {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
-
-    .input-wrap input[type="number"] {
-      width: 100%;
-      padding: 11px 78px 11px 14px;
-      border: 1.5px solid var(--border);
-      border-radius: 10px;
-      font-size: 1rem;
-      font-weight: 600;
-      color: var(--text);
-      background: var(--surface-alt);
-      transition: border-color 0.15s, background 0.15s;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .input-wrap input[type="number"]:focus {
-      outline: none;
-      border-color: var(--vessel);
-      background: #ffffff;
-    }
-
-    .unit-tag {
-      position: absolute;
-      right: 12px;
-      font-size: 0.76rem;
-      font-weight: 700;
-      color: var(--text-muted);
-      background: var(--bg);
-      padding: 3px 8px;
-      border-radius: 6px;
-      pointer-events: none;
-    }
-
-    .range-slider {
-      width: 100%;
-      margin-top: 8px;
-      accent-color: var(--vessel);
-      cursor: pointer;
-    }
-
-    .range-slider.current-accent {
-      accent-color: var(--current);
-    }
-
-    .range-slider.result-accent {
-      accent-color: var(--result);
-    }
-
-    .info-note {
-      background: var(--surface-alt);
-      border-left: 3px solid var(--vessel);
-      padding: 10px 12px;
-      border-radius: 0 8px 8px 0;
-      font-size: 0.82rem;
-      color: var(--text-muted);
-      margin-bottom: 16px;
-    }
-
-    .info-note strong {
-      color: var(--text);
-    }
-
-    .info-note.current-note {
-      border-left-color: var(--current);
-    }
-
-    .target-box {
-      padding: 14px;
-      border-radius: 12px;
-      background: #f0fdf4;
-      border: 1px dashed #86efac;
-      margin-bottom: 18px;
-    }
-
-    /* Buttons */
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 9px 14px;
-      border-radius: 10px;
-      border: 1.5px solid transparent;
-      font-family: inherit;
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      white-space: nowrap;
-    }
-
-    .btn-primary {
-      background: var(--navy);
-      color: #ffffff;
-    }
-
-    .btn-primary:hover {
-      background: #173a5c;
-    }
-
-    .btn-success {
-      background: var(--result);
-      color: #ffffff;
-    }
-
-    .btn-success:hover {
-      background: #047857;
-    }
-
-    .btn-outline {
-      background: #ffffff;
-      border-color: var(--border);
-      color: var(--text);
-    }
-
-    .btn-outline:hover {
-      border-color: #94a3b8;
-      background: var(--surface-alt);
-    }
-
-    .btn-ghost {
-      background: transparent;
-      color: var(--text-muted);
-      padding: 8px 10px;
-    }
-
-    .btn-ghost:hover {
-      color: var(--navy);
-      background: var(--bg);
-    }
-
-    .btn-icon-sm {
-      padding: 6px 10px;
-      font-size: 0.78rem;
-      border-radius: 8px;
-    }
-
-    .wizard-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding-top: 16px;
-      margin-top: 8px;
-      border-top: 1px solid var(--border);
-      flex-wrap: wrap;
-    }
-
-    .footer-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-left: auto;
-    }
-
-    /* Alert Banner */
-    .alert {
-      padding: 12px 14px;
-      border-radius: 10px;
-      font-size: 0.84rem;
-      font-weight: 500;
-      margin-bottom: 16px;
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-    }
-
-    .alert-danger {
-      background: var(--danger-bg);
-      color: var(--danger);
-      border: 1px solid #fecaca;
-    }
-
-    .alert-warn {
-      background: var(--warn-bg);
-      color: var(--warn);
-      border: 1px solid #fde68a;
-    }
-
-    /* Summary Cards */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-
-    .kpi-card {
-      padding: 14px;
-      border-radius: 12px;
-      border: 1.5px solid var(--border);
-      background: var(--surface-alt);
-    }
-
-    .kpi-card.primary {
-      background: #ecfdf5;
-      border-color: #6ee7b7;
-    }
-
-    .kpi-card.vessel-highlight {
-      background: #f0f9ff;
-      border-color: #7dd3fc;
-    }
-
-    .kpi-label {
-      font-size: 0.73rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--text-muted);
-      margin-bottom: 4px;
-    }
-
-    .kpi-value {
-      font-size: 1.45rem;
-      font-weight: 800;
-      color: var(--navy);
-      font-variant-numeric: tabular-nums;
-      line-height: 1.2;
-    }
-
-    .kpi-card.primary .kpi-value {
-      color: var(--result);
-    }
-
-    .kpi-card.vessel-highlight .kpi-value {
-      color: var(--vessel);
-    }
-
-    .kpi-sub {
-      font-size: 0.76rem;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
-
-    .summary-section {
-      margin-bottom: 14px;
-    }
-
-    .summary-section h3 {
-      font-size: 0.76rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-muted);
-      margin-bottom: 8px;
-    }
-
-    .summary-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.85rem;
-    }
-
-    .summary-table tr {
-      border-bottom: 1px solid var(--border);
-    }
-
-    .summary-table tr:last-child {
-      border-bottom: none;
-    }
-
-    .summary-table td {
-      padding: 7px 2px;
-    }
-
-    .summary-table td:first-child {
-      color: var(--text-muted);
-    }
-
-    .summary-table td:last-child {
-      text-align: right;
-      font-weight: 700;
-      color: var(--text);
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* Canvas Panel */
-    .canvas-panel .card-body {
-      padding: 16px;
-    }
-
-    .canvas-wrap {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 1 / 1;
-      max-height: 560px;
-      background: radial-gradient(circle at center, #ffffff 0%, #f8fafc 75%, #eef4fa 100%);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      overflow: hidden;
-    }
-
-    canvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-
-    /* Canvas Tam Ekran Modu */
-    .canvas-panel.is-fullscreen {
-      position: fixed;
-      inset: 0;
-      z-index: 9999;
-      border-radius: 0;
-      border: none;
-      display: flex;
-      flex-direction: column;
-      background: var(--bg);
-    }
-
-    .canvas-panel.is-fullscreen .card-body {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      min-height: 0;
-      padding: 12px 18px 16px;
-    }
-
-    .canvas-panel.is-fullscreen .canvas-wrap {
-      flex: 1;
-      aspect-ratio: auto;
-      max-height: none;
-      height: 100%;
-    }
-
-    .canvas-legend {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-top: 12px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
-      font-size: 0.8rem;
-    }
-
-    .legend-items {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px;
-    }
-
-    .legend-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      color: var(--text);
-      font-weight: 600;
-    }
-
-    .legend-swatch {
-      width: 18px;
-      height: 4px;
-      border-radius: 2px;
-    }
-
-    .live-readout {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-top: 12px;
-    }
-
-    .mini-stat {
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 10px;
-      text-align: center;
-    }
-
-    .mini-stat span {
-      display: block;
-      font-size: 0.7rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      text-transform: uppercase;
-    }
-
-    .mini-stat strong {
-      font-size: 0.92rem;
-      color: var(--navy);
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* Footer İmza */
-    .app-footer {
-      margin-top: 26px;
-      padding-top: 14px;
-      border-top: 1px solid #cbd5e1;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      font-size: 0.8rem;
-      color: var(--text-muted);
-    }
-
-    .signature-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      color: var(--navy);
-      font-weight: 700;
-    }
-
-    .signature-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--vessel);
-    }
-
-    .gemini-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 11px;
-      border-radius: 999px;
-      background: var(--surface);
-      border: 1px solid #cbd5e1;
-      color: var(--navy);
-      font-weight: 600;
-      font-size: 0.76rem;
-    }
-
-    /* Responsive */
-    @media (max-width: 900px) {
-      .workspace {
-        grid-template-columns: 1fr;
-      }
-
-      .stepper {
-        grid-template-columns: repeat(2, 1fr);
-      }
-    }
-
-    @media (max-width: 480px) {
-      .app {
-        padding: 14px 10px 24px;
-      }
-
-      .brand h1 {
-        font-size: 1.1rem;
-      }
-
-      .kpi-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .live-readout {
-        grid-template-columns: 1fr;
-      }
-
-      .step-pill {
-        padding: 8px 10px;
-      }
-
-      .app-footer {
-        flex-direction: column;
-        align-items: flex-start;
-      }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f2942">
+<title>Akıntı Üçgeni (CTS Hesaplayıcı)</title>
+<style>
+:root{
+ --bg:#f1f5f9;--bg-g:#e8f0f8;--sf:#fff;--sf2:#f8fafc;--bd:#e2e8f0;
+ --tx:#0f172a;--mu:#64748b;--nv:#0f2942;--vs:#0284c7;--cu:#ea580c;
+ --ok:#059669;--er:#dc2626;--er-bg:#fee2e2;--wn:#b45309;--wn-bg:#fef3c7;
+ --dr:#9b3d87;--dr2:#832b70;--rad:8px;--sh:0 4px 16px -8px rgba(15,41,66,.12);
+ --panel-w:clamp(192px,16vw,230px);--footer-h:28px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior-x:none}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:linear-gradient(180deg,var(--bg-g) 0%,var(--bg) 200px);color:var(--tx);height:100vh;height:100dvh;overflow:hidden;line-height:1.3}
+button,input,.range{-webkit-tap-highlight-color:transparent}
+button,.btn,.mode-btn,.lang-btn,.zoom-btn,.sim-toggle{touch-action:manipulation}
+.range{touch-action:pan-y}
+:focus-visible{outline:2px solid var(--vs);outline-offset:2px}
+.app{width:100%;height:100vh;height:100dvh;display:grid;grid-template-columns:var(--panel-w) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+
+/* Kontrol Paneli */
+.panel{background:var(--sf);border-right:1px solid var(--bd);padding:0 7px calc(var(--footer-h) + 6px);display:flex;flex-direction:column;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.header{position:sticky;top:0;z-index:30;background:var(--sf);display:flex;flex-direction:column;gap:4px;margin:0 -7px 6px;padding:7px 7px 6px;border-bottom:1px solid var(--bd)}
+.brand-row{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0}
+.brand{display:flex;align-items:center;gap:5px;min-width:0;flex:1}
+.brand-icon{width:20px;height:20px;border-radius:6px;background:var(--nv);color:#fff;display:grid;place-items:center;flex-shrink:0}
+.brand h1{font-size:.73rem;font-weight:800;color:var(--nv);letter-spacing:-.02em;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lang-switch,.zoom-group{display:inline-flex;background:var(--bg);border:1px solid var(--bd);padding:1px;gap:1px}
+.lang-switch{border-radius:5px;flex-shrink:0}
+.zoom-group{border-radius:6px}
+.lang-btn{border:0;background:transparent;color:var(--mu);font-family:inherit;font-size:.56rem;font-weight:800;padding:2px 4px;border-radius:4px;cursor:pointer;transition:.15s;line-height:1}
+.lang-btn.active{background:var(--nv);color:#fff}
+.header-actions{display:grid;grid-template-columns:1fr auto auto;gap:3px;align-items:center}
+.header-actions .btn{padding:3px 4px;font-size:.62rem;border-radius:5px}
+.mode-switch{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:1.5px;gap:1.5px}
+.mode-btn{border:0;background:0;color:var(--mu);font-family:inherit;font-size:.66rem;font-weight:700;padding:3px 5px;border-radius:5px;cursor:pointer;transition:.15s;text-align:center}
+.mode-btn.active{background:var(--nv);color:#fff}
+.form-stack{padding-top:1px;display:flex;flex-direction:column}
+.pane::before{content:attr(data-title);display:block;font-size:.57rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--mu);margin-bottom:4px}
+.pane+.pane{margin-top:6px;padding-top:6px;border-top:1px solid var(--bd)}
+.pane.is-draw-focus{background:var(--sf2);margin-left:-4px;margin-right:-4px;padding:5px 4px 4px;border-radius:6px;box-shadow:inset 2px 0 0 var(--dr);transition:.2s}
+.pane.is-draw-focus::before{color:var(--dr2)}
+#step-4{order:99}
+.field{margin-bottom:5px}
+.field--flush{margin-bottom:0}
+.field-top{display:flex;align-items:center;justify-content:space-between;gap:3px;margin-bottom:1.5px}
+.field label{font-size:.64rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.field-hint,.sim-label,.mini-chip,.summary-table td:last-child,.kpi-value,input[type="number"]{font-variant-numeric:tabular-nums}
+.field-hint{font-size:.6rem;font-weight:700;color:var(--mu);white-space:nowrap;flex-shrink:0}
+.input-wrap{position:relative;display:flex;align-items:center}
+.input-wrap input[type="number"]{width:100%;padding:4px 30px 4px 7px;border:1px solid var(--bd);border-radius:6px;font-family:inherit;font-size:.75rem;font-weight:700;color:var(--tx);background:var(--sf2);transition:.15s}
+.input-wrap input[type="number"]:focus{outline:0;border-color:var(--vs);background:#fff}
+.unit-tag{position:absolute;right:4px;font-size:.55rem;font-weight:700;color:var(--mu);background:var(--bg);padding:1px 3.5px;border-radius:3px;pointer-events:none}
+.range{width:100%;margin-top:2px;height:10px;accent-color:var(--vs);cursor:pointer}
+.range.cu{accent-color:var(--cu)}
+.range.ok{accent-color:var(--ok)}
+.target-box{padding:4px 5px 3px;border-radius:6px;background:rgba(240,253,244,.7);border-left:2px solid var(--ok);margin-bottom:5px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:3px;padding:4px 7px;border-radius:6px;border:1px solid transparent;font-family:inherit;font-size:.66rem;font-weight:600;cursor:pointer;transition:.15s;white-space:nowrap}
+.btn:disabled,.zoom-btn:disabled{opacity:.38;cursor:not-allowed}
+.btn-primary{background:var(--nv);color:#fff}
+.btn-outline{background:#fff;border-color:var(--bd);color:var(--tx)}
+.btn-sm{padding:2.5px 6px;font-size:.63rem;border-radius:5px}
+.zoom-btn{border:0;background:transparent;color:var(--nv);font-family:inherit;font-size:.64rem;font-weight:700;padding:1.5px 5px;border-radius:4px;cursor:pointer;transition:.15s;font-variant-numeric:tabular-nums}
+.zoom-btn--val{min-width:36px;text-align:center;color:var(--mu)}
+.zoom-btn--val.is-zoomed{color:var(--vs)}
+.alert{padding:4px 6px;border-radius:6px;font-size:.62rem;font-weight:500;margin-bottom:5px;display:flex;align-items:flex-start;gap:4px;line-height:1.2}
+.alert:empty{display:none}
+.alert-danger{background:var(--er-bg);color:var(--er);border:1px solid #fecaca}
+.alert-warn{background:var(--wn-bg);color:var(--wn);border:1px solid #fde68a}
+.kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:5px}
+.kpi-card{padding:4px 5px;border-radius:6px;border:1px solid var(--bd);background:var(--sf2);min-width:0}
+.kpi-card.ok{background:#f0fdf4;border-color:#bbf7d0}
+.kpi-card.vs{background:#f0f9ff;border-color:#bae6fd}
+.kpi-label,.kpi-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi-label{font-size:.54rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--mu);margin-bottom:1px}
+.kpi-value{font-size:.82rem;font-weight:800;color:var(--nv);line-height:1.1}
+.kpi-card.ok .kpi-value{color:var(--ok)}
+.kpi-card.vs .kpi-value{color:var(--vs)}
+.kpi-sub{font-size:.56rem;color:var(--mu);margin-top:1px}
+.summary-title{font-size:.55rem;text-transform:uppercase;letter-spacing:.04em;color:var(--mu);margin-bottom:2px}
+.summary-table{width:100%;border-collapse:collapse;font-size:.62rem;margin-bottom:5px}
+.summary-table tr{border-bottom:1px solid var(--bd)}
+.summary-table tr:last-child{border-bottom:0}
+.summary-table td{padding:2.5px 1px}
+.summary-table td:first-child{color:var(--mu)}
+.summary-table td:last-child{text-align:right;font-weight:700}
+.panel-actions{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding-top:5px;border-top:1px solid var(--bd)}
+.panel-actions .btn{padding:3.5px 4px;font-size:.62rem}
+
+/* Sahne / Pusula Alanı */
+.stage{margin:2px;min-height:0;display:flex;flex-direction:column;background:var(--sf);border:1px solid var(--bd);border-radius:var(--rad);box-shadow:var(--sh);overflow:hidden;position:relative}
+.stage-head{padding:3px 8px;border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.stage-head h2{font-size:.74rem;font-weight:700;color:var(--nv)}
+.head-btns{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-left:auto}
+.stage-body{flex:1;min-height:0;display:flex;flex-direction:column;padding:2px;gap:2px}
+.canvas-wrap{position:relative;flex:1;min-height:0;width:100%;background:var(--sf2);border-radius:6px;overflow:hidden;touch-action:pan-y}
+.canvas-wrap:has(canvas.is-zoomed),canvas.is-zoomed{touch-action:none}
+canvas{width:100%;height:100%;display:block;touch-action:pan-y;cursor:zoom-in;-webkit-user-select:none;user-select:none}
+canvas.is-zoomed{cursor:grab}
+canvas.is-grabbing{cursor:grabbing}
+.bottom-bar{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:3px 7px;background:var(--sf2);border-top:1px solid var(--bd);min-height:26px;flex-wrap:wrap}
+.bottom-bar[hidden]{display:none}
+.bottom-bar.is-error{background:var(--er-bg);border-color:#fecaca}
+.bottom-bar.is-warn{background:var(--wn-bg);border-color:#fde68a}
+.bottom-bar.is-success{background:#ecfdf5;border-color:#a7f3d0}
+.bar-info{display:flex;align-items:center;gap:5px;min-width:0;flex:1 1 180px;font-size:.66rem;font-weight:600;color:var(--nv)}
+.bottom-bar.is-error .bar-info{color:var(--er)}
+.bottom-bar.is-warn .bar-info{color:var(--wn)}
+.bottom-bar.is-success .bar-info{color:#065f46}
+.step-badge{display:inline-flex;align-items:center;padding:1px 5px;border-radius:4px;background:var(--nv);color:#fff;font-size:.58rem;font-weight:700;white-space:nowrap;flex-shrink:0}
+.bottom-bar.is-error .step-badge{background:var(--er)}
+.bottom-bar.is-warn .step-badge{background:var(--wn)}
+.bottom-bar.is-success .step-badge{background:var(--ok)}
+#drawCaptionText{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-ctrl{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.bar-ctrl input[type="range"]{width:88px;accent-color:var(--nv);cursor:pointer}
+#liveBar .bar-ctrl input[type="range"]{width:108px;accent-color:var(--ok)}
+.sim-label{font-size:.62rem;font-weight:700;color:var(--nv);white-space:nowrap}
+.sim-toggle{display:inline-flex;align-items:center;gap:3px;font-size:.62rem;font-weight:600;color:var(--mu);cursor:pointer;user-select:none;white-space:nowrap}
+.sim-toggle input{accent-color:var(--vs);cursor:pointer}
+.meta-strip{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:1px 4px;font-size:.61rem;color:var(--mu);flex-wrap:wrap}
+.mini-inline{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mini-chip{display:inline-flex;align-items:center;gap:3px;font-weight:600}
+.mini-chip strong{color:var(--nv);font-weight:700}
+.sw{width:9px;height:2.5px;border-radius:2px;flex-shrink:0}
+.sw.vs{background:var(--vs)}.sw.cu{background:var(--cu)}.sw.ok{background:var(--ok)}
+.legend-meta{font-size:.6rem;white-space:nowrap}
+.app-footer{position:fixed;left:0;bottom:0;z-index:50;width:var(--panel-w);box-sizing:border-box;padding:4px 7px calc(4px + env(safe-area-inset-bottom,0px));background:var(--sf);border-top:1px solid var(--bd);border-right:1px solid var(--bd);font-size:.54rem;line-height:1.2;color:var(--mu);font-weight:600}
+.credit{display:flex;align-items:center;gap:4px}
+.credit svg{flex-shrink:0;color:var(--vs)}
+.credit span{display:block;white-space:normal;overflow:visible;word-break:break-word}
+@media(hover:hover){
+ .lang-btn:hover,.mode-btn:hover{color:var(--nv)}
+ .btn-primary:hover:not(:disabled){background:#173a5c}
+ .btn-outline:hover:not(:disabled){border-color:#94a3b8;background:var(--sf2)}
+ .zoom-btn:hover:not(:disabled){background:#fff;box-shadow:0 1px 3px rgba(15,41,66,.12)}
+}
+@media(hover:none){
+ .btn:active:not(:disabled),.mode-btn:active,.lang-btn:active,.zoom-btn:active:not(:disabled){filter:brightness(.94)}
+}
+
+/* Tablet dikey / telefon dikey */
+@media(max-width:820px){
+ body{height:auto;min-height:100vh;min-height:100dvh;overflow-x:hidden;overflow-y:auto}
+ .app{height:auto;min-height:100vh;min-height:100dvh;grid-template-columns:1fr;grid-template-rows:auto;padding-bottom:0}
+ .panel{overflow:visible;border-right:0;border-bottom:1px solid var(--bd);padding:0 8px 8px}
+ .header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 5px;margin:0 -8px 6px;padding:4px 8px;box-shadow:0 2px 6px rgba(15,41,66,.06)}
+ .brand-row{grid-column:1/-1;gap:4px}
+ .brand-icon{width:16px;height:16px;border-radius:4px}
+ .brand h1{font-size:.69rem}
+ .header-actions{grid-column:1;gap:2px}
+ .header-actions .btn{min-height:26px;padding:2px 4px;font-size:.61rem}
+ .mode-switch{grid-column:2;min-width:96px;padding:1px;gap:1px}
+ .mode-btn{min-height:24px;padding:2px 6px;font-size:.62rem}
+ .lang-btn{min-height:22px;min-width:24px;padding:1.5px 5px;font-size:.57rem}
+ .app-footer{position:static;width:100%;border-right:0;padding:6px 10px calc(8px + env(safe-area-inset-bottom,0px));order:99}
+ .stage{margin:0;border-radius:0;border-left:0;border-right:0}
+ .stage-head{padding:3px 6px}
+ .stage-head h2,.meta-strip{display:none}
+ .stage-body{padding:0;gap:0}
+ .canvas-wrap{flex:none;height:clamp(380px,100vw,86vh);height:clamp(380px,100vw,86dvh);border-radius:0}
+}
+@media(min-width:600px) and (max-width:820px){
+ .form-stack{display:grid;grid-template-columns:1fr 1fr;column-gap:12px;align-items:start}
+ .pane+.pane{margin-top:0;padding-top:0;border-top:0}
+ .pane{margin-bottom:6px}
+ #step-4{grid-column:1/-1}
+}
+@media(max-width:560px){
+ .bar-ctrl{flex-shrink:1;flex-wrap:wrap;width:100%}
+ .bar-ctrl input[type="range"],#liveBar .bar-ctrl input[type="range"]{width:auto;flex:1 1 90px;min-width:72px}
+ .bar-info{flex-basis:100%}
+}
+@media(max-width:380px){
+ .header-actions .btn{padding:2px 3px;font-size:.58rem}
+ .mode-switch{min-width:82px}
+}
+
+/* Telefon yatay / kompakt yatay */
+@media(orientation:landscape) and (max-height:560px) and (min-width:520px){
+ :root{--panel-w:clamp(158px,23.5vw,194px)}
+ body{height:100vh;height:100dvh;overflow:hidden}
+ .app{height:100vh;height:100dvh;min-height:0;padding-bottom:0;grid-template-columns:var(--panel-w) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+ .panel{grid-column:1;grid-row:1;overflow-y:auto;border-right:1px solid var(--bd);border-bottom:0;padding:0 5px calc(var(--footer-h) + 6px)}
+ .app-footer{position:fixed;left:0;bottom:0;width:var(--panel-w);border-right:1px solid var(--bd);padding:3px 5px calc(3px + env(safe-area-inset-bottom,0px));font-size:.49rem;line-height:1.15;order:0}
+ .form-stack{display:flex;flex-direction:column;align-items:stretch}
+ .stage-head h2,.meta-strip,#simTitleLabel,.brand-icon{display:none}
+ .stage{grid-column:2;grid-row:1;margin:0;border-radius:0;border:0}
+ .canvas-wrap{flex:1;height:auto;min-height:0;border:0;border-radius:0}
+ .stage-head{position:absolute;top:4px;right:4px;z-index:20;padding:2px 4px;border:1px solid var(--bd);border-radius:7px;background:rgba(255,255,255,.88);backdrop-filter:blur(4px);box-shadow:0 2px 8px rgba(15,41,66,.1)}
+ .stage-body{padding:0;gap:0}
+ .bottom-bar{border-radius:0;border-left:0;border-right:0;border-bottom:0;padding:2px 6px;min-height:24px;flex-wrap:nowrap;gap:5px;background:rgba(248,250,252,.94)}
+ .bar-info{flex:0 1 auto;min-width:0}
+ .bar-ctrl{width:auto;flex:1 1 auto;justify-content:flex-end;flex-wrap:nowrap;gap:3px}
+ .bar-ctrl input[type="range"],#liveBar .bar-ctrl input[type="range"]{width:auto;flex:1 1 56px;min-width:44px;max-width:110px}
+ .header{display:flex;flex-direction:column;margin:0 -5px 4px;padding:3px 5px 4px;gap:2px;box-shadow:none}
+ .brand-row{gap:2px}
+ .brand h1{font-size:.64rem}
+ .header-actions{gap:2px}
+ .header-actions .btn{min-height:22px;padding:1px 3px;font-size:.57rem}
+ .mode-switch{min-width:0;padding:1px;gap:1px}
+ .mode-btn{min-height:21px;padding:1px 4px;font-size:.59rem}
+ .lang-btn{min-height:20px;min-width:22px;padding:1px 4px;font-size:.54rem}
+ .field{margin-bottom:4px}
+ .field-top{margin-bottom:1px}
+ .field label{font-size:.6rem}
+ .field-hint{font-size:.57rem}
+ .pane::before{font-size:.53rem;margin-bottom:3px}
+ .pane+.pane{margin-top:5px;padding-top:4px;border-top:1px solid var(--bd)}
+ .pane{width:100%;margin-bottom:0}
+ .target-box{padding:3px 4px 2px;margin-bottom:4px}
+ .kpi-value{font-size:.76rem}
+ .summary-table{font-size:.58rem}
+}
+
+/* Dokunmatik ergonomi */
+@media(pointer:coarse){
+ .btn,.panel-actions .btn{min-height:34px;padding:4px 7px;font-size:.68rem}
+ .header{gap:3px;padding:5px 7px 5px}
+ .header-actions .btn{min-height:26px;padding:2px 5px;font-size:.62rem}
+ .btn-sm{min-height:30px;padding:2px 6px;font-size:.64rem}
+ .mode-btn{min-height:25px;padding:2px 5px;font-size:.63rem}
+ .lang-btn{min-height:22px;min-width:24px;padding:1.5px 5px;font-size:.58rem}
+ .zoom-btn{min-height:30px;min-width:30px;font-size:.72rem}
+ .zoom-btn--val{min-width:42px}
+ .input-wrap input[type="number"]{font-size:16px;min-height:34px;padding:3px 28px 3px 6px}
+ .range,.bar-ctrl input[type="range"]{height:24px;margin-top:0}
+ .sim-toggle{min-height:30px;gap:4px;font-size:.66rem}
+ .sim-toggle input{width:16px;height:16px}
+ .unit-tag{font-size:.6rem}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:560px){
+ .btn,.panel-actions .btn{min-height:28px;padding:2px 5px;font-size:.62rem}
+ .header{gap:2px;padding:3px 5px 4px}
+ .header-actions .btn{min-height:22px;padding:1px 3px;font-size:.57rem}
+ .btn-sm{min-height:26px;padding:1.5px 5px;font-size:.6rem}
+ .mode-btn{min-height:21px;padding:1px 4px;font-size:.59rem}
+ .lang-btn{min-height:20px;min-width:22px;padding:1px 4px;font-size:.54rem}
+ .zoom-btn{min-height:26px;min-width:26px;font-size:.68rem}
+ .zoom-btn--val{min-width:38px}
+ .input-wrap input[type="number"]{font-size:16px;min-height:28px;padding:2px 26px 2px 5px}
+ .range,.bar-ctrl input[type="range"]{height:20px}
+ .sim-toggle{min-height:26px;font-size:.6rem}
+ .sim-toggle input{width:14px;height:14px}
+}
+
+/* Tam ekran yedeği */
+.fs-exit{display:none}
+html.pseudo-fs body{height:100vh;height:100dvh;overflow:hidden}
+html.pseudo-fs .app{display:block;height:100vh;height:100dvh;min-height:0;padding:0}
+html.pseudo-fs .panel,html.pseudo-fs .app-footer,html.pseudo-fs .stage-head h2{display:none}
+html.pseudo-fs .stage{position:fixed;left:0;right:0;top:0;bottom:0;margin:0;border-radius:0;border:0;z-index:40}
+html.pseudo-fs .stage-head{position:absolute;top:calc(4px + env(safe-area-inset-top,0px));right:calc(46px + env(safe-area-inset-right,0px));z-index:50;padding:2px 5px;border:1px solid var(--bd);border-radius:8px;background:rgba(255,255,255,.9)}
+html.pseudo-fs .canvas-wrap{flex:1;height:auto;min-height:0;border:0;border-radius:0}
+html.pseudo-fs .bottom-bar{padding-bottom:calc(3px + env(safe-area-inset-bottom,0px))}
+html.pseudo-fs .fs-exit{display:flex;align-items:center;justify-content:center;position:fixed;top:calc(4px + env(safe-area-inset-top,0px));right:calc(4px + env(safe-area-inset-right,0px));z-index:70;width:34px;height:34px;border-radius:8px;border:1px solid var(--bd);background:#fff;color:var(--nv);font-size:.95rem;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(15,41,66,.15)}
+</style>
 </head>
 <body>
-  <div class="app">
-    <header class="header">
-      <div class="brand">
-        <div class="brand-icon" aria-hidden="true">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"></circle>
-            <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
-          </svg>
-        </div>
-        <div>
-          <h1>Akıntı Üçgeni (CTS Hesaplayıcı)</h1>
-          <p>Hedef rotayı tutturmak için gerekli tekne rotası ve canlı pusula diyagramı</p>
-        </div>
-      </div>
-
-      <div class="header-actions">
-        <button type="button" class="btn btn-outline" id="btnSampleGlobal" title="Hazır örnek verilerle doldur">
-          Örnek Veri Doldur
-        </button>
-        <button type="button" class="btn btn-outline" id="btnFullscreen" title="Tam Ekran Aç / Kapat">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="15 3 21 3 21 9"></polyline>
-            <polyline points="9 21 3 21 3 15"></polyline>
-            <line x1="21" y1="3" x2="14" y2="10"></line>
-            <line x1="3" y1="21" x2="10" y2="14"></line>
-          </svg>
-          <span id="fullscreenText">Tam Ekran</span>
-        </button>
-        <button type="button" class="btn btn-outline" id="btnResetGlobal">
-          Sıfırla
-        </button>
-      </div>
-    </header>
-
-    <!-- Adım Çubuğu -->
-    <nav class="stepper" aria-label="Hesaplama Adımları">
-      <button type="button" class="step-pill active" data-step="1">
-        <span class="step-num">1</span>
-        <span class="step-meta">
-          <span class="step-title">Tekne Hızı</span>
-          <span class="step-sub">STW (Suya Göre)</span>
-        </span>
-      </button>
-      <button type="button" class="step-pill" data-step="2">
-        <span class="step-num">2</span>
-        <span class="step-meta">
-          <span class="step-title">Akıntı Bilgisi</span>
-          <span class="step-sub">Rate &amp; Set</span>
-        </span>
-      </button>
-      <button type="button" class="step-pill" data-step="3">
-        <span class="step-num">3</span>
-        <span class="step-meta">
-          <span class="step-title">Hedef Rota</span>
-          <span class="step-sub">İstenen COG &amp; Süre</span>
-        </span>
-      </button>
-      <button type="button" class="step-pill" data-step="4">
-        <span class="step-num">4</span>
-        <span class="step-meta">
-          <span class="step-title">Sonuç Özeti</span>
-          <span class="step-sub">CTS &amp; SOG Raporu</span>
-        </span>
-      </button>
-    </nav>
-
-    <main class="workspace">
-      <!-- Sol Panel: Adım Adım Sihirbaz -->
-      <section class="card">
-        <div class="card-header">
-          <h2 id="wizardTitle">Adım 1: Tekne / Gemi Hızı (STW)</h2>
-          <span class="badge badge-vessel" id="wizardBadge">Adım 1 / 4</span>
-        </div>
-
-        <div class="card-body">
-          <!-- ADIM 1 -->
-          <div class="step-pane active" id="step-1">
-            <p class="step-desc">
-              Teknenin suya göre seyir hızını (<strong>STW — Speed Through Water</strong>) girin. Bu hız, akıntıya karşı düzeltme açısının (CTS) hesaplanmasında kullanılır.
-            </p>
-
-            <div class="field">
-              <div class="field-top">
-                <label for="inputStw">Suya Göre Hız (STW)</label>
-                <span class="field-hint" id="hintStw">10.0 knot</span>
-              </div>
-              <div class="input-wrap">
-                <input type="number" id="inputStw" min="0" max="60" step="0.1" value="10" />
-                <span class="unit-tag">knot</span>
-              </div>
-              <input type="range" class="range-slider" id="rangeStw" min="0" max="30" step="0.5" value="10" />
-            </div>
-
-            <div class="info-note">
-              <strong>CTS Hesabı:</strong> Teknenizin sabit suya göre hızı (STW) ile akıntıyı dengeleyip hedef yer rotasında kalabilmeniz için verilmesi gereken dümen rotası (Course to Steer) hesaplanır.
-            </div>
-
-            <div class="wizard-footer">
-              <button type="button" class="btn btn-ghost" data-action="sample">Örnek Veri</button>
-              <div class="footer-right">
-                <button type="button" class="btn btn-outline" data-action="skip">Adımı Atla</button>
-                <button type="button" class="btn btn-primary" data-action="next">Sonraki Adım &rarr;</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- ADIM 2 -->
-          <div class="step-pane" id="step-2">
-            <p class="step-desc">
-              Bölgedeki akıntının hızını (<strong>Drift / Rate</strong>) ve akıntının <em>aktığı yönü</em> (<strong>Set</strong>) girin.
-            </p>
-
-            <div class="field">
-              <div class="field-top">
-                <label for="inputRate">Akıntı Hızı (Drift / Rate)</label>
-                <span class="field-hint" id="hintRate">3.0 knot</span>
-              </div>
-              <div class="input-wrap">
-                <input type="number" id="inputRate" min="0" max="25" step="0.1" value="3" />
-                <span class="unit-tag">knot</span>
-              </div>
-              <input type="range" class="range-slider current-accent" id="rangeRate" min="0" max="15" step="0.1" value="3" />
-            </div>
-
-            <div class="field">
-              <div class="field-top">
-                <label for="inputSet">Akıntı Yönü (Set — Aktığı Yön)</label>
-                <span class="field-hint" id="hintSet">135.0° (GD)</span>
-              </div>
-              <div class="input-wrap">
-                <input type="number" id="inputSet" min="0" max="360" step="0.5" value="135" />
-                <span class="unit-tag">000°–360°</span>
-              </div>
-              <input type="range" class="range-slider current-accent" id="rangeSet" min="0" max="360" step="1" value="135" />
-            </div>
-
-            <div class="info-note current-note">
-              <strong>Denizcilik Kuralı:</strong> Rüzgar yönü estiği (geldiği) yöne göre, akıntı yönü (Set) ise <strong>aktığı (gittiği) yöne</strong> göre ifade edilir.
-            </div>
-
-            <div class="wizard-footer">
-              <button type="button" class="btn btn-outline" data-action="prev">&larr; Önceki Adım</button>
-              <div class="footer-right">
-                <button type="button" class="btn btn-ghost" data-action="skip-current">Akıntısız (0 kn)</button>
-                <button type="button" class="btn btn-primary" data-action="next">Sonraki Adım &rarr;</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- ADIM 3 -->
-          <div class="step-pane" id="step-3">
-            <p class="step-desc">
-              İlerlemek istediğiniz <strong>Hedef Yer Rotasını (İstenen COG)</strong> ve isteğe bağlı seyir süresini belirleyin.
-            </p>
-
-            <div class="target-box">
-              <div class="field" style="margin-bottom: 0;">
-                <div class="field-top">
-                  <label for="inputTargetCog">Hedef Yer Rotası (İstenen COG / CMG)</label>
-                  <span class="field-hint" id="hintTargetCog">180.0° (G)</span>
-                </div>
-                <div class="input-wrap">
-                  <input type="number" id="inputTargetCog" min="0" max="360" step="0.5" value="180" />
-                  <span class="unit-tag">000°–360°</span>
-                </div>
-                <input type="range" class="range-slider result-accent" id="rangeTargetCog" min="0" max="360" step="1" value="180" />
-              </div>
-            </div>
-
-            <div class="field">
-              <div class="field-top">
-                <label for="inputDuration">Seyir Süresi (İsteğe Bağlı — Mesafe Hesabı)</label>
-                <span class="field-hint" id="hintDuration">60 dk (1.00 saat)</span>
-              </div>
-              <div class="input-wrap">
-                <input type="number" id="inputDuration" min="1" max="1440" step="5" value="60" />
-                <span class="unit-tag">dakika</span>
-              </div>
-            </div>
-
-            <div id="step3Alert"></div>
-
-            <div class="wizard-footer">
-              <button type="button" class="btn btn-outline" data-action="prev">&larr; Önceki Adım</button>
-              <div class="footer-right">
-                <button type="button" class="btn btn-ghost" data-action="sample">Örnek Veri</button>
-                <button type="button" class="btn btn-success" data-action="next">Sonuçları Gör &rarr;</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- ADIM 4: SONUÇ ÖZETİ -->
-          <div class="step-pane" id="step-4">
-            <div id="summaryAlert"></div>
-
-            <div class="kpi-grid" id="summaryKpis"></div>
-
-            <div class="summary-section">
-              <h3>Girilen Veriler</h3>
-              <table class="summary-table" id="summaryInputs"></table>
-            </div>
-
-            <div class="summary-section">
-              <h3>Hesaplanan Değerler &amp; Bileşenler</h3>
-              <table class="summary-table" id="summaryOutputs"></table>
-            </div>
-
-            <div class="wizard-footer">
-              <button type="button" class="btn btn-outline" data-action="prev">&larr; Önceki Adım</button>
-              <div class="footer-right">
-                <button type="button" class="btn btn-outline" id="btnDownloadPng">PNG İndir</button>
-                <button type="button" class="btn btn-primary" id="btnNewCalc">Yeni Hesaplama Yap</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Sağ / Alt Panel: Canlı HTML5 Canvas -->
-      <section class="card canvas-panel" id="canvasPanel">
-        <div class="card-header">
-          <h2>Canlı Akıntı Üçgeni Diyagramı</h2>
-          <div class="header-badges">
-            <span class="badge badge-navy" id="canvasActiveTag">Aktif: Tekne Hızı (STW)</span>
-            <button type="button" class="btn btn-outline btn-icon-sm" id="btnCanvasExpand" title="Diyagramı Büyüt / Küçült">
-              Büyüt
-            </button>
-          </div>
-        </div>
-        <div class="card-body">
-          <div class="canvas-wrap">
-            <canvas id="triangleCanvas" aria-label="Akıntı Üçgeni Vektör Diyagramı"></canvas>
-          </div>
-
-          <div class="live-readout" id="liveReadout">
-            <div class="mini-stat">
-              <span>Gerekli Rota (CTS)</span>
-              <strong id="miniVal1">10.0 kn / 167.7°</strong>
-            </div>
-            <div class="mini-stat">
-              <span>Akıntı (Rate / Set)</span>
-              <strong id="miniVal2">3.0 kn / 135.0°</strong>
-            </div>
-            <div class="mini-stat">
-              <span>Hedef (SOG / COG)</span>
-              <strong id="miniVal3">11.89 kn / 180.0°</strong>
-            </div>
-          </div>
-
-          <div class="canvas-legend">
-            <div class="legend-items">
-              <span class="legend-item">
-                <span class="legend-swatch" style="background: var(--vessel);"></span>
-                Tekne CTS (&gt;)
-              </span>
-              <span class="legend-item">
-                <span class="legend-swatch" style="background: var(--current);"></span>
-                Akıntı (&gt;&gt;&gt;)
-              </span>
-              <span class="legend-item">
-                <span class="legend-swatch" style="background: var(--result);"></span>
-                Hedef Yer Rotası (&gt;&gt;)
-              </span>
-            </div>
-            <span style="color: var(--text-muted); font-size: 0.76rem;">Kuzey (N) = 000° | Saat yönü (+)</span>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <!-- Alt İmza -->
-    <footer class="app-footer">
-      <div class="signature-badge">
-        <span class="signature-dot"></span>
-        <span>Osman Akbulut · 2030</span>
-      </div>
-      <div class="gemini-tag">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M12 2C12.4 7.3 16.7 11.6 22 12C16.7 12.4 12.4 16.7 12 22C11.6 16.7 7.3 12.4 2 12C7.3 11.6 11.6 7.3 12 2Z" />
-        </svg>
-        <span>Gemini ile yapıldı</span>
-      </div>
-    </footer>
-  </div>
-
-  <script>
-    (function () {
-      'use strict';
-
-      // Uygulama Durumu (Sadece CTS Modu)
-      const state = {
-        step: 1,
-        stw: 10,
-        rate: 3,
-        set: 135,
-        targetCog: 180,
-        durationMin: 60,
-        sampleIndex: 0
-      };
-
-      const SAMPLE_PRESETS = [
-        { stw: 10, rate: 3, set: 135, targetCog: 180, durationMin: 60 },
-        { stw: 12, rate: 3.5, set: 20, targetCog: 270, durationMin: 60 },
-        { stw: 9.5, rate: 7.1, set: 135, targetCog: 180, durationMin: 60 },
-        { stw: 14, rate: 4, set: 195, targetCog: 110, durationMin: 90 }
-      ];
-
-      // DOM Elemanları
-      const el = {
-        stepPills: document.querySelectorAll('.step-pill'),
-        stepPanes: document.querySelectorAll('.step-pane'),
-        wizardTitle: document.getElementById('wizardTitle'),
-        wizardBadge: document.getElementById('wizardBadge'),
-        canvasActiveTag: document.getElementById('canvasActiveTag'),
-        canvasPanel: document.getElementById('canvasPanel'),
-        canvas: document.getElementById('triangleCanvas'),
-
-        inputStw: document.getElementById('inputStw'),
-        rangeStw: document.getElementById('rangeStw'),
-        hintStw: document.getElementById('hintStw'),
-
-        inputRate: document.getElementById('inputRate'),
-        rangeRate: document.getElementById('rangeRate'),
-        hintRate: document.getElementById('hintRate'),
-
-        inputSet: document.getElementById('inputSet'),
-        rangeSet: document.getElementById('rangeSet'),
-        hintSet: document.getElementById('hintSet'),
-
-        inputTargetCog: document.getElementById('inputTargetCog'),
-        rangeTargetCog: document.getElementById('rangeTargetCog'),
-        hintTargetCog: document.getElementById('hintTargetCog'),
-
-        inputDuration: document.getElementById('inputDuration'),
-        hintDuration: document.getElementById('hintDuration'),
-
-        step3Alert: document.getElementById('step3Alert'),
-        summaryAlert: document.getElementById('summaryAlert'),
-        summaryKpis: document.getElementById('summaryKpis'),
-        summaryInputs: document.getElementById('summaryInputs'),
-        summaryOutputs: document.getElementById('summaryOutputs'),
-
-        miniVal1: document.getElementById('miniVal1'),
-        miniVal2: document.getElementById('miniVal2'),
-        miniVal3: document.getElementById('miniVal3'),
-
-        btnSampleGlobal: document.getElementById('btnSampleGlobal'),
-        btnFullscreen: document.getElementById('btnFullscreen'),
-        fullscreenText: document.getElementById('fullscreenText'),
-        btnCanvasExpand: document.getElementById('btnCanvasExpand'),
-        btnResetGlobal: document.getElementById('btnResetGlobal'),
-        btnNewCalc: document.getElementById('btnNewCalc'),
-        btnDownloadPng: document.getElementById('btnDownloadPng')
-      };
-
-      const ctx = el.canvas.getContext('2d');
-
-      // --- Matematik ve Navigasyon Yardımcıları ---
-      const DEG2RAD = Math.PI / 180;
-      const RAD2DEG = 180 / Math.PI;
-
-      function normAngle(deg) {
-        if (!Number.isFinite(deg)) return 0;
-        let a = deg % 360;
-        if (a < 0) a += 360;
-        if (Math.abs(a - 360) < 1e-9 || Math.abs(a) < 1e-9) a = 0;
-        return a;
-      }
-
-      function signedAngleDiff(fromDeg, toDeg) {
-        let diff = ((toDeg - fromDeg + 540) % 360) - 180;
-        if (Math.abs(diff) < 1e-7) return 0;
-        return diff;
-      }
-
-      function formatDeg(deg) {
-        if (deg === null || !Number.isFinite(deg)) return '—';
-        let rounded = Math.round(normAngle(deg) * 10) / 10;
-        if (rounded >= 360) rounded = 0;
-        return rounded.toFixed(1).padStart(5, '0') + '°';
-      }
-
-      function formatKn(val) {
-        if (val === null || !Number.isFinite(val)) return '—';
-        return val.toFixed(2) + ' kn';
-      }
-
-      function cardinalTR(deg) {
-        if (deg === null || !Number.isFinite(deg)) return '';
-        const dirs = ['K', 'KKD', 'KD', 'DKD', 'D', 'DGD', 'GD', 'GGD', 'G', 'GGB', 'GB', 'BGB', 'B', 'BKB', 'KB', 'KKB'];
-        const idx = Math.round(normAngle(deg) / 22.5) % 16;
-        return dirs[idx];
-      }
-
-      function sideLabelTR(diffDeg) {
-        if (Math.abs(diffDeg) < 0.05) return '0.0° (Sapma yok)';
-        const dir = diffDeg > 0 ? 'Sancak' : 'İskele';
-        return `${Math.abs(diffDeg).toFixed(1)}° ${dir}`;
-      }
-
-      function polarToXY(speed, bearingDeg) {
-        const rad = normAngle(bearingDeg) * DEG2RAD;
-        return {
-          x: speed * Math.sin(rad), // Doğu (+)
-          y: speed * Math.cos(rad)  // Kuzey (+)
-        };
-      }
-
-      // --- CTS Akıntı Üçgeni Hesaplaması ---
-      function calculateTriangle() {
-        const stw = Math.max(0, Number(state.stw) || 0);
-        const rate = Math.max(0, Number(state.rate) || 0);
-        const set = normAngle(Number(state.set) || 0);
-        const targetCog = normAngle(Number(state.targetCog) || 0);
-        const durationHours = Math.max(1, Number(state.durationMin) || 60) / 60;
-
-        const currentVec = polarToXY(rate, set);
-
-        let possible = true;
-        let error = null;
-        let warning = null;
-        let cts = null;
-        let sog = 0;
-        let crabAngle = 0;
-        let vesselVec = { x: 0, y: 0 };
-        let groundVec = { x: 0, y: 0 };
-
-        if (stw < 1e-9 && rate < 1e-9) {
-          cts = targetCog;
-          sog = 0;
-          warning = 'Tekne hızı ve akıntı hızı 0 knot; gemi hareketsizdir.';
-        } else if (stw < 1e-9 && rate >= 1e-9) {
-          const diff = Math.abs(signedAngleDiff(set, targetCog));
-          if (diff < 0.05) {
-            cts = targetCog;
-            sog = rate;
-            groundVec = { ...currentVec };
-            warning = 'Tekne hızı 0 knot; ancak akıntı doğrudan hedef rota yönünde olduğu için gemi hedef rotada sürüklenir.';
-          } else {
-            possible = false;
-            error = 'Tekne hızı (STW) 0 knot iken akıntıya karşı hedef rota tutturulamaz. Lütfen 0\'dan büyük bir STW değeri girin.';
-          }
-        } else if (rate < 1e-9) {
-          cts = targetCog;
-          sog = stw;
-          crabAngle = 0;
-          vesselVec = polarToXY(stw, cts);
-          groundVec = { ...vesselVec };
-        } else {
-          const alphaRad = (set - targetCog) * DEG2RAD;
-          const crossTrack = rate * Math.sin(alphaRad);
-          const alongTrack = rate * Math.cos(alphaRad);
-          const sinBeta = -crossTrack / stw;
-
-          if (Math.abs(sinBeta) > 1 + 1e-9) {
-            possible = false;
-            error = `Akıntının yanal bileşeni (${Math.abs(crossTrack).toFixed(2)} kn), teknenin suya göre hızından (${stw.toFixed(2)} kn) büyük! Bu hızla hedef rota tutturulamaz.`;
-          } else {
-            const clampedSin = Math.max(-1, Math.min(1, sinBeta));
-            const betaRad = Math.asin(clampedSin);
-            crabAngle = betaRad * RAD2DEG;
-            const forwardWater = stw * Math.cos(betaRad);
-            sog = forwardWater + alongTrack;
-
-            if (sog < -1e-6) {
-              possible = false;
-              error = `Karşı akıntı çok güçlü (net yer hızı ${sog.toFixed(2)} kn). Tekne hedef rotada ileri yol alamıyor.`;
-            } else {
-              cts = normAngle(targetCog + crabAngle);
-              if (Math.abs(sog) <= 1e-6) {
-                sog = 0;
-                warning = 'Karşı akıntı tekne ileri bileşenini tamamen sıfırlıyor (SOG = 0.00 kn); gemi olduğu yerde sayıyor.';
-              }
-              vesselVec = polarToXY(stw, cts);
-              groundVec = {
-                x: vesselVec.x + currentVec.x,
-                y: vesselVec.y + currentVec.y
-              };
-            }
-          }
-        }
-
-        return {
-          possible,
-          warning,
-          error,
-          stw,
-          vesselBearing: cts,
-          rate,
-          set,
-          sog,
-          cog: possible ? targetCog : null,
-          targetCog,
-          angleDiff: crabAngle,
-          vesselVec,
-          currentVec,
-          groundVec,
-          durationHours
-        };
-      }
-
-      // --- UI Güncelleme ---
-      const STEP_INFO = {
-        1: { title: 'Adım 1: Tekne / Gemi Hızı (STW)', badge: 'Adım 1 / 4', badgeClass: 'badge-vessel', canvasTag: 'Aktif: Tekne Hızı (STW)' },
-        2: { title: 'Adım 2: Akıntı Bilgisi (Rate & Set)', badge: 'Adım 2 / 4', badgeClass: 'badge-current', canvasTag: 'Aktif: Akıntı Vektörü (Set/Drift)' },
-        3: { title: 'Adım 3: Hedef Yer Rotası (İstenen COG)', badge: 'Adım 3 / 4', badgeClass: 'badge-result', canvasTag: 'Aktif: Hedef Rota & CTS' },
-        4: { title: 'Adım 4: Hesaplama Özeti (CTS)', badge: 'Tamamlandı', badgeClass: 'badge-result', canvasTag: 'Tamamlanmış Akıntı Üçgeni' }
-      };
-
-      function setStep(stepNum) {
-        state.step = Math.max(1, Math.min(4, stepNum));
-
-        el.stepPills.forEach(pill => {
-          const s = Number(pill.dataset.step);
-          pill.classList.toggle('active', s === state.step);
-          pill.classList.toggle('completed', s < state.step);
-        });
-
-        el.stepPanes.forEach(pane => {
-          pane.classList.toggle('active', pane.id === `step-${state.step}`);
-        });
-
-        const info = STEP_INFO[state.step];
-        el.wizardTitle.textContent = info.title;
-        el.wizardBadge.textContent = info.badge;
-        el.wizardBadge.className = `badge ${info.badgeClass}`;
-        el.canvasActiveTag.textContent = info.canvasTag;
-
-        updateAll();
-      }
-
-      function syncInputsFromState() {
-        el.inputStw.value = state.stw;
-        el.rangeStw.value = Math.min(30, state.stw);
-
-        el.inputRate.value = state.rate;
-        el.rangeRate.value = Math.min(15, state.rate);
-
-        el.inputSet.value = state.set;
-        el.rangeSet.value = normAngle(state.set);
-
-        el.inputTargetCog.value = state.targetCog;
-        el.rangeTargetCog.value = normAngle(state.targetCog);
-
-        el.inputDuration.value = state.durationMin;
-      }
-
-      function renderHints() {
-        const stw = Math.max(0, Number(state.stw) || 0);
-        const rate = Math.max(0, Number(state.rate) || 0);
-        const set = normAngle(Number(state.set) || 0);
-        const tgt = normAngle(Number(state.targetCog) || 0);
-        const dur = Math.max(1, Number(state.durationMin) || 60);
-
-        el.hintStw.textContent = `${stw.toFixed(1)} knot`;
-        el.hintRate.textContent = `${rate.toFixed(1)} knot`;
-        el.hintSet.textContent = `${formatDeg(set)} (${cardinalTR(set)})`;
-        el.hintTargetCog.textContent = `${formatDeg(tgt)} (${cardinalTR(tgt)})`;
-        el.hintDuration.textContent = `${dur} dk (${(dur / 60).toFixed(2)} saat)`;
-      }
-
-      function renderAlertsAndSummary(res) {
-        const alertHtml = res.error
-          ? `<div class="alert alert-danger"><span>&#9888;</span><div>${res.error}</div></div>`
-          : res.warning
-            ? `<div class="alert alert-warn"><span>&#8505;</span><div>${res.warning}</div></div>`
-            : '';
-
-        el.step3Alert.innerHTML = state.step === 3 ? alertHtml : '';
-        el.summaryAlert.innerHTML = alertHtml;
-
-        // Canlı Alt Özet Çubuğu (Canvas Altı)
-        el.miniVal1.textContent = res.possible ? `${res.stw.toFixed(1)} kn / ${formatDeg(res.vesselBearing)}` : 'Hesaplanamadı';
-        el.miniVal2.textContent = `${res.rate.toFixed(1)} kn / ${formatDeg(res.set)}`;
-        el.miniVal3.textContent = res.possible ? `${res.sog.toFixed(2)} kn / ${formatDeg(res.targetCog)}` : 'Rota Tutturulamaz';
-
-        // Adım 4 KPI Kartları
-        el.summaryKpis.innerHTML = `
-          <div class="kpi-card vessel-highlight">
-            <div class="kpi-label">Verilecek Rota (CTS)</div>
-            <div class="kpi-value">${res.possible ? formatDeg(res.vesselBearing) : 'İmkansız'}</div>
-            <div class="kpi-sub">${res.possible ? cardinalTR(res.vesselBearing) + ' — ' + sideLabelTR(res.angleDiff) : 'STW hızını artırın'}</div>
-          </div>
-          <div class="kpi-card primary">
-            <div class="kpi-label">Oluşacak Yer Hızı (SOG)</div>
-            <div class="kpi-value">${res.possible ? formatKn(res.sog) : '—'}</div>
-            <div class="kpi-sub">${res.possible ? (res.sog * res.durationHours).toFixed(2) + ' NM (' + Math.round(res.durationHours * 60) + ' dk)' : 'Hedef rota tutturulamadı'}</div>
-          </div>
-        `;
-
-        // Girilenler Tablosu
-        const inputRows = [
-          ['Tekne Suya Göre Hızı (STW)', formatKn(res.stw)],
-          ['Akıntı Hızı (Drift / Rate)', formatKn(res.rate)],
-          ['Akıntı Yönü (Set)', `${formatDeg(res.set)} (${cardinalTR(res.set)})`],
-          ['Hedef Yer Rotası (İstenen COG)', `${formatDeg(res.targetCog)} (${cardinalTR(res.targetCog)})`],
-          ['Seyir Süresi', `${Math.round(res.durationHours * 60)} dakika`]
-        ];
-        el.summaryInputs.innerHTML = inputRows
-          .map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`)
-          .join('');
-
-        // Hesaplananlar Tablosu
-        const outputRows = res.possible ? [
-          ['Gerekli Tekne Rotası (CTS)', `${formatDeg(res.vesselBearing)} (${cardinalTR(res.vesselBearing)})`],
-          ['Oluşacak Yer Hızı (SOG)', formatKn(res.sog)],
-          ['Düzeltme Açısı (Crab Angle)', sideLabelTR(res.angleDiff)],
-          ['Kat Edilen Mesafe', `${(res.sog * res.durationHours).toFixed(2)} NM`],
-          ['Sürüklenme Mesafesi', `${(res.rate * res.durationHours).toFixed(2)} NM`],
-          ['Sonuç Doğu / Kuzey Bileşeni', `ΔE: ${res.groundVec.x >= 0 ? '+' : ''}${res.groundVec.x.toFixed(2)} kn | ΔN: ${res.groundVec.y >= 0 ? '+' : ''}${res.groundVec.y.toFixed(2)} kn`]
-        ] : [
-          ['Durum', 'Mevcut verilerle hedef rota tutturulamaz'],
-          ['Akıntı Doğu / Kuzey Bileşeni', `ΔE: ${res.currentVec.x >= 0 ? '+' : ''}${res.currentVec.x.toFixed(2)} kn | ΔN: ${res.currentVec.y >= 0 ? '+' : ''}${res.currentVec.y.toFixed(2)} kn`]
-        ];
-
-        el.summaryOutputs.innerHTML = outputRows
-          .map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`)
-          .join('');
-      }
-
-      // --- HTML5 Canvas Çizim Motoru (Açık / Beyaz Tema) ---
-      function resizeCanvas() {
-        const rect = el.canvas.parentElement.getBoundingClientRect();
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const w = Math.max(260, Math.floor(rect.width));
-        const h = Math.max(260, Math.floor(rect.height));
-
-        if (el.canvas.width !== Math.floor(w * dpr) || el.canvas.height !== Math.floor(h * dpr)) {
-          el.canvas.width = Math.floor(w * dpr);
-          el.canvas.height = Math.floor(h * dpr);
-        }
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        return { w, h };
-      }
-
-      function drawChevrons(x1, y1, x2, y2, count, color, size) {
-        const dx = x2 - x1;
-        const dy = y2 - y1;
-        const len = Math.hypot(dx, dy);
-        if (len < 24) return;
-
-        const angle = Math.atan2(dy, dx);
-        const ux = dx / len;
-        const uy = dy / len;
-        const midX = (x1 + x2) / 2;
-        const midY = (y1 + y2) / 2;
-        const spacing = 7;
-
-        ctx.save();
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 2;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-
-        for (let i = 0; i < count; i++) {
-          const offset = (i - (count - 1) / 2) * spacing;
-          const px = midX + ux * offset;
-          const py = midY + uy * offset;
-
-          ctx.beginPath();
-          ctx.moveTo(px - size * Math.cos(angle - 0.55), py - size * Math.sin(angle - 0.55));
-          ctx.lineTo(px, py);
-          ctx.lineTo(px - size * Math.cos(angle + 0.55), py - size * Math.sin(angle + 0.55));
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
-
-      function drawVector(p1, p2, options) {
-        const { color, width, alpha, highlight, chevrons, dashed } = options;
-        const dx = p2.x - p1.x;
-        const dy = p2.y - p1.y;
-        const len = Math.hypot(dx, dy);
-        if (len < 1.5) return;
-
-        const angle = Math.atan2(dy, dx);
-        const headLen = Math.min(13, Math.max(8, len * 0.25));
-        const endX = p2.x - (headLen * 0.65) * Math.cos(angle);
-        const endY = p2.y - (headLen * 0.65) * Math.sin(angle);
-
-        ctx.save();
-        ctx.globalAlpha = alpha;
-
-        if (highlight) {
-          ctx.save();
-          ctx.strokeStyle = color;
-          ctx.globalAlpha = 0.22;
-          ctx.lineWidth = width + 8;
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          ctx.moveTo(p1.x, p1.y);
-          ctx.lineTo(p2.x, p2.y);
-          ctx.stroke();
-          ctx.restore();
-        }
-
-        // Çizgi
-        ctx.strokeStyle = color;
-        ctx.lineWidth = width;
-        ctx.lineCap = 'round';
-        if (dashed) ctx.setLineDash([6, 5]);
-        ctx.beginPath();
-        ctx.moveTo(p1.x, p1.y);
-        ctx.lineTo(endX, endY);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        // Ok Ucu
-        ctx.fillStyle = color;
-        ctx.beginPath();
-        ctx.moveTo(p2.x, p2.y);
-        ctx.lineTo(p2.x - headLen * Math.cos(angle - 0.42), p2.y - headLen * Math.sin(angle - 0.42));
-        ctx.lineTo(p2.x - headLen * Math.cos(angle + 0.42), p2.y - headLen * Math.sin(angle + 0.42));
-        ctx.closePath();
-        ctx.fill();
-
-        // Denizcilik ok işareti (>, >>, >>>)
-        if (chevrons && len > 38) {
-          drawChevrons(p1.x, p1.y, p2.x, p2.y, chevrons, color, 5.5);
-        }
-
-        ctx.restore();
-      }
-
-      // Çerçevesiz uyarı/durum etiketi
-      function drawPlainStatusLabel(text, x, y, color, alpha, canvasW, canvasH) {
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.font = '700 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-        const w = ctx.measureText(text).width;
-        const cx = Math.max(w / 2 + 8, Math.min(canvasW - w / 2 - 8, x));
-        const cy = Math.max(14, Math.min(canvasH - 14, y));
-
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.lineWidth = 3.5;
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
-        ctx.strokeText(text, cx, cy);
-
-        ctx.fillStyle = color;
-        ctx.fillText(text, cx, cy);
-        ctx.restore();
-      }
-
-      // Vektör çizgisine paralel, çerçevesiz metin etiketi
-      function drawParallelVectorLabel(text, p1, p2, centroid, options) {
-        const { color, alpha, canvasW, canvasH, offsetDist = 14, fallbackSign = 1 } = options;
-        const dx = p2.x - p1.x;
-        const dy = p2.y - p1.y;
-        const len = Math.hypot(dx, dy);
-        if (len < 2) return;
-
-        let textAngle = Math.atan2(dy, dx);
-        if (textAngle > Math.PI / 2 - 1e-4) {
-          textAngle -= Math.PI;
-        } else if (textAngle < -Math.PI / 2 - 1e-4) {
-          textAngle += Math.PI;
-        }
-
-        const mx = (p1.x + p2.x) / 2;
-        const my = (p1.y + p2.y) / 2;
-        let nx = -dy / len;
-        let ny = dx / len;
-
-        const toMidX = mx - centroid.x;
-        const toMidY = my - centroid.y;
-        const dot = nx * toMidX + ny * toMidY;
-
-        if (Math.abs(dot) < 1e-2) {
-          nx *= fallbackSign;
-          ny *= fallbackSign;
-        } else if (dot < 0) {
-          nx = -nx;
-          ny = -ny;
-        }
-
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.font = '700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-        const w = ctx.measureText(text).width;
-        const h = 14;
-
-        const cosA = Math.abs(Math.cos(textAngle));
-        const sinA = Math.abs(Math.sin(textAngle));
-        const boundHalfW = (w / 2) * cosA + (h / 2) * sinA;
-        const boundHalfH = (w / 2) * sinA + (h / 2) * cosA;
-
-        const rawX = mx + nx * offsetDist;
-        const rawY = my + ny * offsetDist;
-        const cx = Math.max(boundHalfW + 6, Math.min(canvasW - boundHalfW - 6, rawX));
-        const cy = Math.max(boundHalfH + 6, Math.min(canvasH - boundHalfH - 6, rawY));
-
-        ctx.translate(cx, cy);
-        ctx.rotate(textAngle);
-
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-
-        // Beyaz pusula çizgileri üzerinde okunurluk için beyaz hale (çerçevesiz)
-        ctx.lineJoin = 'round';
-        ctx.lineWidth = 3.5;
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
-        ctx.strokeText(text, 0, 0);
-
-        ctx.fillStyle = color;
-        ctx.fillText(text, 0, 0);
-        ctx.restore();
-      }
-
-      function drawCompassRose(cx, cy, radius, maxKnots) {
-        ctx.save();
-
-        // Dış Pusula Çemberi
-        ctx.strokeStyle = '#cbd5e1';
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // Ölçek Halkaları (Knot)
-        const stepKn = maxKnots <= 6 ? 2 : maxKnots <= 15 ? 5 : maxKnots <= 30 ? 10 : 15;
-        ctx.font = '600 10px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-        ctx.fillStyle = '#94a3b8';
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-
-        for (let k = stepKn; k < maxKnots * 0.96; k += stepKn) {
-          const r = (k / maxKnots) * radius;
-          ctx.strokeStyle = '#e2e8f0';
-          ctx.lineWidth = 1;
-          ctx.setLineDash([3, 4]);
-          ctx.beginPath();
-          ctx.arc(cx, cy, r, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.setLineDash([]);
-          ctx.fillText(`${k} kn`, cx + 4, cy - r + 8);
-        }
-
-        // Ana Eksenler (K-G, D-B)
-        ctx.strokeStyle = '#e2e8f0';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(cx, cy - radius);
-        ctx.lineTo(cx, cy + radius);
-        ctx.moveTo(cx - radius, cy);
-        ctx.lineTo(cx + radius, cy);
-        ctx.stroke();
-
-        // Derece Çentikleri
-        for (let deg = 0; deg < 360; deg += 10) {
-          const rad = (deg - 90) * DEG2RAD;
-          const isMajor = deg % 90 === 0;
-          const isMid = deg % 30 === 0;
-          const inner = radius - (isMajor ? 10 : isMid ? 7 : 4);
-
-          ctx.strokeStyle = isMajor ? '#0f2942' : isMid ? '#64748b' : '#cbd5e1';
-          ctx.lineWidth = isMajor ? 2 : isMid ? 1.2 : 1;
-          ctx.beginPath();
-          ctx.moveTo(cx + Math.cos(rad) * inner, cy + Math.sin(rad) * inner);
-          ctx.lineTo(cx + Math.cos(rad) * radius, cy + Math.sin(rad) * radius);
-          ctx.stroke();
-
-          if (isMid && !isMajor) {
-            const labelR = radius + 14;
-            ctx.fillStyle = '#94a3b8';
-            ctx.font = '600 9.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(String(deg).padStart(3, '0') + '°', cx + Math.cos(rad) * labelR, cy + Math.sin(rad) * labelR);
-          }
-        }
-
-        // Ana Yön Etiketleri (N yukarıda)
-        const cardinals = [
-          { text: 'N', deg: 0, color: '#dc2626' },
-          { text: 'E', deg: 90, color: '#0f2942' },
-          { text: 'S', deg: 180, color: '#0f2942' },
-          { text: 'W', deg: 270, color: '#0f2942' }
-        ];
-        ctx.font = '800 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        cardinals.forEach(c => {
-          const rad = (c.deg - 90) * DEG2RAD;
-          const lr = radius + 16;
-          ctx.fillStyle = c.color;
-          ctx.fillText(c.text, cx + Math.cos(rad) * lr, cy + Math.sin(rad) * lr);
-        });
-
-        // Kuzey Ok Üçgeni
-        ctx.fillStyle = '#dc2626';
-        ctx.beginPath();
-        ctx.moveTo(cx, cy - radius - 2);
-        ctx.lineTo(cx - 4.5, cy - radius + 7);
-        ctx.lineTo(cx + 4.5, cy - radius + 7);
-        ctx.closePath();
-        ctx.fill();
-
-        ctx.restore();
-      }
-
-      function drawDiagram(res) {
-        const { w, h } = resizeCanvas();
-        ctx.clearRect(0, 0, w, h);
-
-        const cx = w / 2;
-        const cy = h / 2;
-        const compassR = Math.min(w, h) * 0.40;
-
-        // Dinamik Ölçekleme
-        const pointsKn = [{ x: 0, y: 0 }, res.currentVec];
-        if (res.possible) {
-          pointsKn.push(res.groundVec);
-        } else {
-          pointsKn.push({ x: res.currentVec.x + res.stw, y: res.currentVec.y });
-          pointsKn.push({ x: res.currentVec.x - res.stw, y: res.currentVec.y });
-        }
-
-        let maxDist = 0;
-        pointsKn.forEach(p => {
-          const d = Math.hypot(p.x, p.y);
-          if (d > maxDist) maxDist = d;
-        });
-        const maxKnots = Math.max(5, Math.ceil((maxDist * 1.22) / 2) * 2);
-        const scale = compassR / maxKnots;
-
-        const toPx = (vec) => ({
-          x: cx + vec.x * scale,
-          y: cy - vec.y * scale
-        });
-
-        drawCompassRose(cx, cy, compassR, maxKnots);
-
-        const O = { x: cx, y: cy };
-
-        // Adım vurgusu opaklıkları
-        const vesselHi = state.step === 1 || state.step === 4;
-        const currentHi = state.step === 2 || state.step === 4;
-        const resultHi = state.step === 3 || state.step === 4;
-
-        const vesselAlpha = state.step === 1 || state.step === 4 ? 1 : 0.72;
-        const currentAlpha = state.step === 2 || state.step === 4 ? 1 : (state.step === 1 ? 0.35 : 0.78);
-        const resultAlpha = state.step === 3 || state.step === 4 ? 1 : (state.step === 1 ? 0.30 : 0.72);
-
-        // Hedef Rota kılavuz çizgisi ve STW pergel yayı
-        const targetDir = polarToXY(1, res.targetCog);
-        const guideEnd = {
-          x: cx + targetDir.x * compassR,
-          y: cy - targetDir.y * compassR
-        };
-        ctx.save();
-        ctx.strokeStyle = '#059669';
-        ctx.globalAlpha = state.step >= 3 ? 0.45 : 0.25;
-        ctx.lineWidth = 1.5;
-        ctx.setLineDash([6, 6]);
-        ctx.beginPath();
-        ctx.moveTo(O.x, O.y);
-        ctx.lineTo(guideEnd.x, guideEnd.y);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        if (res.stw > 0) {
-          const P = toPx(res.currentVec);
-          ctx.strokeStyle = '#0284c7';
-          ctx.globalAlpha = res.possible ? 0.16 : 0.35;
-          ctx.lineWidth = 1.2;
-          ctx.setLineDash([4, 4]);
-          ctx.beginPath();
-          ctx.arc(P.x, P.y, res.stw * scale, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-        ctx.restore();
-
-        // Tüm hızlar 0 ise sade durum etiketi
-        if (res.stw < 1e-6 && res.rate < 1e-6) {
-          ctx.save();
-          ctx.fillStyle = '#0f2942';
-          ctx.beginPath();
-          ctx.arc(O.x, O.y, 5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-          drawPlainStatusLabel('Hız 0 kn — Vektör için değer girin', cx, cy + 28, '#475569', 0.95, w, h);
-          return;
-        }
-
-        // CTS Çizimi: Akıntı (O -> P), Tekne CTS (P -> B), Hedef Yer Rotası (O -> B)
-        const P = toPx(res.currentVec);
-        const B = res.possible ? toPx(res.groundVec) : P;
-        const centroid = {
-          x: (O.x + P.x + B.x) / 3,
-          y: (O.y + P.y + B.y) / 3
-        };
-
-        // Akıntı Vektörü (O -> P)
-        drawVector(O, P, {
-          color: '#ea580c',
-          width: currentHi ? 3.2 : 2.3,
-          alpha: currentAlpha,
-          highlight: state.step === 2,
-          chevrons: 3
-        });
-
-        if (res.possible) {
-          // Gerekli Tekne Vektörü (P -> B)
-          drawVector(P, B, {
-            color: '#0284c7',
-            width: vesselHi || state.step === 3 ? 3.2 : 2.4,
-            alpha: state.step === 3 ? 1 : vesselAlpha,
-            highlight: state.step === 1 || state.step === 3,
-            chevrons: 1
-          });
-
-          // Hedef / Gerçek Yer Vektörü (O -> B)
-          drawVector(O, B, {
-            color: '#059669',
-            width: resultHi ? 3.5 : 2.4,
-            alpha: resultAlpha,
-            highlight: state.step === 3,
-            chevrons: 2
-          });
-
-          if (res.rate > 0.01) {
-            drawParallelVectorLabel(
-              `Akıntı ${res.rate.toFixed(1)} kn · ${formatDeg(res.set)}`,
-              O, P, centroid,
-              { color: '#c2410c', alpha: currentAlpha, canvasW: w, canvasH: h, offsetDist: 14, fallbackSign: 1 }
-            );
-          }
-          if (res.stw > 0.01) {
-            drawParallelVectorLabel(
-              `CTS ${formatDeg(res.vesselBearing)} · ${res.stw.toFixed(1)} kn`,
-              P, B, centroid,
-              { color: '#0369a1', alpha: state.step === 3 ? 1 : vesselAlpha, canvasW: w, canvasH: h, offsetDist: 14, fallbackSign: 1 }
-            );
-          }
-          if (res.sog > 0.01) {
-            drawParallelVectorLabel(
-              `Hedef ${formatDeg(res.targetCog)} · SOG ${res.sog.toFixed(1)} kn`,
-              O, B, centroid,
-              { color: '#047857', alpha: resultAlpha, canvasW: w, canvasH: h, offsetDist: 15, fallbackSign: -1 }
-            );
-          }
-        } else {
-          if (res.rate > 0.01) {
-            drawParallelVectorLabel(
-              `Akıntı ${res.rate.toFixed(1)} kn · ${formatDeg(res.set)}`,
-              O, P, { x: cx, y: cy + 40 },
-              { color: '#c2410c', alpha: 1, canvasW: w, canvasH: h, offsetDist: 14, fallbackSign: 1 }
-            );
-          }
-          drawPlainStatusLabel('STW yetersiz — Hedef rota kesilemiyor', cx, cy + compassR - 18, '#dc2626', 1, w, h);
-        }
-
-        // Başlangıç Noktası (O)
-        ctx.save();
-        ctx.fillStyle = '#ffffff';
-        ctx.strokeStyle = '#0f2942';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.arc(O.x, O.y, 4.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      function updateAll() {
-        renderHints();
-        const res = calculateTriangle();
-        renderAlertsAndSummary(res);
-        drawDiagram(res);
-      }
-
-      // --- Etkileşim & Olay Dinleyicileri ---
-      function bindNumberAndRange(numInput, rangeInput, key, isAngle) {
-        numInput.addEventListener('input', () => {
-          const val = parseFloat(numInput.value);
-          if (Number.isFinite(val)) {
-            state[key] = isAngle ? normAngle(val) : Math.max(0, val);
-            rangeInput.value = isAngle ? state[key] : Math.min(Number(rangeInput.max), state[key]);
-          } else {
-            state[key] = 0;
-          }
-          updateAll();
-        });
-
-        rangeInput.addEventListener('input', () => {
-          const val = parseFloat(rangeInput.value);
-          state[key] = isAngle ? normAngle(val) : Math.max(0, val);
-          numInput.value = state[key];
-          updateAll();
-        });
-      }
-
-      bindNumberAndRange(el.inputStw, el.rangeStw, 'stw', false);
-      bindNumberAndRange(el.inputRate, el.rangeRate, 'rate', false);
-      bindNumberAndRange(el.inputSet, el.rangeSet, 'set', true);
-      bindNumberAndRange(el.inputTargetCog, el.rangeTargetCog, 'targetCog', true);
-
-      el.inputDuration.addEventListener('input', () => {
-        const val = parseFloat(el.inputDuration.value);
-        state.durationMin = Number.isFinite(val) && val > 0 ? val : 60;
-        updateAll();
-      });
-
-      // Adım Çubuğu Tıklamaları
-      el.stepPills.forEach(pill => {
-        pill.addEventListener('click', () => {
-          setStep(Number(pill.dataset.step));
-        });
-      });
-
-      // Sihirbaz İleri / Geri / Atla / Örnek Butonları
-      document.querySelectorAll('[data-action]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const action = btn.dataset.action;
-          if (action === 'next') setStep(state.step + 1);
-          if (action === 'prev') setStep(state.step - 1);
-          if (action === 'skip') setStep(state.step + 1);
-          if (action === 'skip-current') {
-            state.rate = 0;
-            syncInputsFromState();
-            setStep(state.step + 1);
-          }
-          if (action === 'sample') loadSample();
-        });
-      });
-
-      function loadSample() {
-        const preset = SAMPLE_PRESETS[state.sampleIndex % SAMPLE_PRESETS.length];
-        state.sampleIndex++;
-        state.stw = preset.stw;
-        state.rate = preset.rate;
-        state.set = preset.set;
-        state.targetCog = preset.targetCog;
-        state.durationMin = preset.durationMin;
-        syncInputsFromState();
-        updateAll();
-      }
-
-      function resetAll() {
-        state.stw = 0;
-        state.rate = 0;
-        state.set = 0;
-        state.targetCog = 0;
-        state.durationMin = 60;
-        syncInputsFromState();
-        setStep(1);
-      }
-
-      // --- Tam Ekran İşlevleri ---
-      function toggleAppFullscreen() {
-        if (!document.fullscreenElement) {
-          document.documentElement.requestFullscreen().catch(() => {});
-        } else {
-          document.exitFullscreen().catch(() => {});
-        }
-      }
-
-      function toggleCanvasExpand() {
-        const expanded = el.canvasPanel.classList.toggle('is-fullscreen');
-        el.btnCanvasExpand.textContent = expanded ? 'Küçült' : 'Büyüt';
-        drawDiagram(calculateTriangle());
-      }
-
-      document.addEventListener('fullscreenchange', () => {
-        el.fullscreenText.textContent = document.fullscreenElement ? 'Tam Ekrandan Çık' : 'Tam Ekran';
-        drawDiagram(calculateTriangle());
-      });
-
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && el.canvasPanel.classList.contains('is-fullscreen')) {
-          el.canvasPanel.classList.remove('is-fullscreen');
-          el.btnCanvasExpand.textContent = 'Büyüt';
-          drawDiagram(calculateTriangle());
-        }
-      });
-
-      el.btnFullscreen.addEventListener('click', toggleAppFullscreen);
-      el.btnCanvasExpand.addEventListener('click', toggleCanvasExpand);
-      el.btnSampleGlobal.addEventListener('click', loadSample);
-      el.btnResetGlobal.addEventListener('click', resetAll);
-      el.btnNewCalc.addEventListener('click', resetAll);
-
-      el.btnDownloadPng.addEventListener('click', () => {
-        const link = document.createElement('a');
-        link.download = 'akinti-ucgeni-cts.png';
-        link.href = el.canvas.toDataURL('image/png');
-        link.click();
-      });
-
-      window.addEventListener('resize', () => {
-        drawDiagram(calculateTriangle());
-      });
-
-      // İlk Yükleme
-      syncInputsFromState();
-      setStep(1);
-    })();
-  </script>
+<div class="app">
+ <aside class="panel">
+ <header class="header">
+ <div class="brand-row">
+ <div class="brand">
+ <div class="brand-icon" aria-hidden="true">
+ <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+ </div>
+ <h1 id="appTitle">Akıntı Üçgeni (CTS)</h1>
+ </div>
+ <div class="lang-switch" role="group" aria-label="Language / Dil">
+ <button type="button" class="lang-btn active" id="btnLangTr" aria-pressed="true">TR</button>
+ <button type="button" class="lang-btn" id="btnLangEn" aria-pressed="false">EN</button>
+ </div>
+ </div>
+ <div class="header-actions">
+ <button type="button" class="btn btn-outline" id="btnSampleGlobal" title="Hazır örnek verilerle doldur">Örnek</button>
+ <button type="button" class="btn btn-outline" id="btnFullscreen" title="Tam Ekran Aç / Kapat"><span id="fullscreenText">Tam Ekran</span></button>
+ <button type="button" class="btn btn-outline" id="btnResetGlobal" title="Tüm değerleri sıfırla">Sıfırla</button>
+ </div>
+ <div class="mode-switch" role="tablist" aria-label="Diyagram Modu">
+ <button type="button" class="mode-btn active" id="btnModeLive" role="tab" aria-selected="true">Canlı</button>
+ <button type="button" class="mode-btn" id="btnModeDraw" role="tab" aria-selected="false">Çizim</button>
+ </div>
+ </header>
+
+ <section class="form-stack">
+ <div class="pane" id="step-3" data-title="1. Planlanan Rota (COG)">
+ <div class="target-box">
+ <div class="field field--flush">
+ <div class="field-top"><label for="inputTargetCog" id="lblTargetCog">Hedef Rota (COG)</label><span class="field-hint" id="hintTargetCog">180.0° (G)</span></div>
+ <div class="input-wrap"><input type="number" inputmode="decimal" id="inputTargetCog" min="0" max="360" step="0.5" value="180"><span class="unit-tag" id="unitTargetCog">der</span></div>
+ <input type="range" class="range ok" id="rangeTargetCog" min="0" max="360" step="1" value="180">
+ </div>
+ </div>
+ <div class="field field--flush">
+ <div class="field-top"><label for="inputDuration" id="lblDuration">Seyir Süresi</label><span class="field-hint" id="hintDuration">60 dk</span></div>
+ <div class="input-wrap"><input type="number" inputmode="decimal" id="inputDuration" min="1" max="1440" step="5" value="60"><span class="unit-tag" id="unitDuration">dk</span></div>
+ </div>
+ </div>
+
+ <div class="pane" id="step-2" data-title="2. Akıntı (Yön &amp; Hız)">
+ <div class="field">
+ <div class="field-top"><label for="inputSet" id="lblSet">Akıntı Yönü (Set)</label><span class="field-hint" id="hintSet">135.0° (GD)</span></div>
+ <div class="input-wrap"><input type="number" inputmode="decimal" id="inputSet" min="0" max="360" step="0.5" value="135"><span class="unit-tag" id="unitSet">der</span></div>
+ <input type="range" class="range cu" id="rangeSet" min="0" max="360" step="1" value="135">
+ </div>
+ <div class="field field--flush">
+ <div class="field-top"><label for="inputRate" id="lblRate">Akıntı Hızı (Rate)</label><span class="field-hint" id="hintRate">3.0 kn</span></div>
+ <div class="input-wrap"><input type="number" inputmode="decimal" id="inputRate" min="0" max="25" step="0.1" value="3"><span class="unit-tag">kn</span></div>
+ <input type="range" class="range cu" id="rangeRate" min="0" max="15" step="0.1" value="3">
+ </div>
+ </div>
+
+ <div class="pane" id="step-1" data-title="3. Tekne Hızı (STW)">
+ <div class="field field--flush">
+ <div class="field-top"><label for="inputStw" id="lblStw">Suya Göre Hız</label><span class="field-hint" id="hintStw">10.0 kn</span></div>
+ <div class="input-wrap"><input type="number" inputmode="decimal" id="inputStw" min="0" max="60" step="0.1" value="10"><span class="unit-tag">kn</span></div>
+ <input type="range" class="range" id="rangeStw" min="0" max="30" step="0.1" value="10">
+ </div>
+ </div>
+
+ <div class="pane" id="step-4" data-title="4. Sonuç Özeti">
+ <div id="statusAlert"></div>
+ <div class="kpi-grid" id="summaryKpis"></div>
+ <h3 class="summary-title" id="summaryCompTitle">Bileşenler</h3>
+ <table class="summary-table" id="summaryOutputs"></table>
+ <div class="panel-actions">
+ <button type="button" class="btn btn-outline" id="btnDownloadPng" title="Özet + Diyagram PNG İndir">PNG İndir</button>
+ <button type="button" class="btn btn-primary" id="btnNewCalc">Yeni Hesap</button>
+ </div>
+ </div>
+ </section>
+ </aside>
+
+ <footer class="app-footer">
+ <div class="credit"><svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C12.4 7.3 16.7 11.6 22 12C16.7 12.4 12.4 16.7 12 22C11.6 16.7 7.3 12.4 2 12C7.3 11.6 11.6 7.3 12 2Z"/></svg><span id="gemCreditText">Dokuz Eylül Üniversitesi Öğrencisi Osman Akbulut 2030 tarafından Gemini ile yapılmıştır.</span></div>
+ </footer>
+ <button type="button" class="fs-exit" id="btnFsExit" aria-label="Tam ekrandan çık" title="Tam ekrandan çık">✕</button>
+
+ <section class="stage" id="canvasPanel">
+ <div class="stage-head">
+ <h2 id="stageTitle">Canlı Akıntı Üçgeni &amp; Seyir Diyagramı</h2>
+ <div class="head-btns">
+ <div class="zoom-group" role="group" aria-label="Diyagram Yakınlaştırma">
+ <button type="button" class="zoom-btn" id="btnZoomOut" title="Uzaklaştır (−)" disabled>−</button>
+ <button type="button" class="zoom-btn zoom-btn--val" id="btnZoomReset" title="Yakınlaştırmayı sıfırla (100%)">100%</button>
+ <button type="button" class="zoom-btn" id="btnZoomIn" title="Yakınlaştır (+)">+</button>
+ </div>
+ <button type="button" class="btn btn-outline btn-sm" id="btnQuickPng" title="Özet + Diyagram PNG İndir">PNG İndir</button>
+ </div>
+ </div>
+
+ <div class="stage-body">
+ <div class="canvas-wrap"><canvas id="triangleCanvas" aria-label="Akıntı Üçgeni ve Planlanan Rota Gemi Diyagramı"></canvas></div>
+
+ <div class="bottom-bar" id="drawBar" aria-live="polite" hidden>
+ <div class="bar-info"><span class="step-badge" id="drawCaptionStep">Adım 1/7</span><span id="drawCaptionText">Pusula gülü hazır.</span></div>
+ <div class="bar-ctrl">
+ <button type="button" class="btn btn-outline btn-sm" id="btnDrawPrev" title="Önceki çizim adımı">&larr;</button>
+ <button type="button" class="btn btn-primary btn-sm" id="btnDrawToggle" title="Oynat / Duraklat">Oynat</button>
+ <button type="button" class="btn btn-outline btn-sm" id="btnDrawNext" title="Sonraki çizim adımı">&rarr;</button>
+ <input type="range" id="rangeDrawStep" min="0" max="700" step="1" value="100" aria-label="Çizim adımı ilerlemesi">
+ <span class="sim-label" id="drawStepCounter">1/7</span>
+ </div>
+ </div>
+
+ <div class="bottom-bar" id="liveBar">
+ <div class="bar-info">
+ <span class="sim-label" id="simTitleLabel">Seyir Simülasyonu</span>
+ <label class="sim-toggle" id="lblDepartureGhost" title="İlk kalkış noktasındaki referans gemi silüetini göster"><input type="checkbox" id="chkDepartureGhost" checked><span id="txtDepartureGhost">Kalkış Silüeti</span></label>
+ </div>
+ <div class="bar-ctrl">
+ <button type="button" class="btn btn-primary btn-sm" id="btnSimToggle" title="Oynat / Duraklat">Duraklat</button>
+ <button type="button" class="btn btn-outline btn-sm" id="btnSimRestart" title="Gemiyi kalkış noktasına al">Başa Al</button>
+ <input type="range" id="rangeSimProgress" min="0" max="100" step="0.5" value="0" aria-label="Planlanan Rota üzerinde gemi konumu">
+ <span class="sim-label" id="simPctLabel">0%</span>
+ </div>
+ </div>
+
+ <div class="meta-strip">
+ <div class="mini-inline">
+ <span class="mini-chip"><span class="sw vs"></span><span id="miniLbl1">CTS:</span><strong id="miniVal1">10.0 kn / 167.7°</strong></span>
+ <span class="mini-chip"><span class="sw cu"></span><span id="miniLbl2">Akıntı:</span><strong id="miniVal2">3.0 kn / 135.0°</strong></span>
+ <span class="mini-chip"><span class="sw ok"></span><span id="miniLbl3">SOG:</span><strong id="miniVal3">11.89 kn / 180.0°</strong></span>
+ </div>
+ <span class="legend-meta" id="legendNorth">Hakiki Kuzey (★) = 000°–360°</span>
+ </div>
+ </div>
+ </section>
+</div>
+
+<script>
+(() => {
+ 'use strict';
+
+ const D2R = Math.PI / 180, R2D = 180 / Math.PI, TAU = Math.PI * 2;
+ const FONT = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif';
+ const PRESETS = [
+ { stw:10, rate:3, set:135, targetCog:180, durationMin:60 },
+ { stw:12, rate:3.5, set:20, targetCog:270, durationMin:60 },
+ { stw:9.5, rate:7.1, set:135, targetCog:180, durationMin:60 },
+ { stw:14, rate:4, set:195, targetCog:110, durationMin:90 }
+ ];
+ const FOCUS_MAP = { 2:'step-3', 3:'step-2', 4:'step-2', 5:'step-1', 6:'step-1', 7:'step-4' };
+
+ const I18N = {
+ tr: {
+ docTitle: 'Akıntı Üçgeni (CTS Hesaplayıcı)',
+ appTitle: 'Akıntı Üçgeni (CTS)',
+ dirs: ['K','KKD','KD','DKD','D','DGD','GD','GGD','G','GGB','GB','BGB','B','BKB','KB','KKB'],
+ sample: 'Örnek', sampleTitle: 'Hazır örnek verilerle doldur',
+ fullscreen: 'Tam Ekran', exitFullscreen: 'Çık', fullscreenTitle: 'Tam Ekran Aç / Kapat',
+ reset: 'Sıfırla', resetTitle: 'Tüm değerleri sıfırla',
+ modeLive: 'Canlı', modeDraw: 'Çizim',
+ pane1: '1. Planlanan Rota (COG)',
+ pane2: '2. Akıntı (Yön & Hız)',
+ pane3: '3. Tekne Hızı (STW)',
+ pane4: '4. Sonuç Özeti',
+ lblTargetCog: 'Hedef Rota (COG)', unitDeg: 'der',
+ lblDuration: 'Seyir Süresi', unitMin: 'dk',
+ lblSet: 'Akıntı Yönü (Set)',
+ lblRate: 'Akıntı Hızı (Rate)',
+ lblStw: 'Suya Göre Hız',
+ summaryComp: 'Bileşenler',
+ downloadPng: 'PNG İndir', downloadPngTitle: 'Özet + Diyagram PNG İndir',
+ newCalc: 'Yeni Hesap',
+ gemCredit: 'Dokuz Eylül Üniversitesi Öğrencisi Osman Akbulut 2030 tarafından Gemini ile yapılmıştır.',
+ stageLive: 'Canlı Akıntı Üçgeni & Seyir Diyagramı',
+ stageDraw: 'Akıntı Üçgeni Çizimi (Pusula Gülü)',
+ zoomOutTitle: 'Uzaklaştır (−)', zoomResetTitle: 'Yakınlaştırmayı sıfırla (100%)', zoomInTitle: 'Yakınlaştır (+)',
+ drawPrevTitle: 'Önceki çizim adımı', drawNextTitle: 'Sonraki çizim adımı',
+ play: 'Oynat', pause: 'Duraklat', playPauseTitle: 'Oynat / Duraklat',
+ simTitle: 'Seyir Simülasyonu',
+ departureGhost: 'Kalkış Silüeti', departureGhostTitle: 'İlk kalkış noktasındaki referans gemi silüetini göster',
+ restart: 'Başa Al', restartTitle: 'Gemiyi kalkış noktasına al',
+ miniCts: 'CTS:', miniCurrent: 'Akıntı:', miniSog: 'SOG:',
+ legendNorth: 'Hakiki Kuzey (★) = 000°–360°',
+ stepLabel: (s) => `Adım ${s}/7`,
+ noLeeway: '0.0° (Düşme yok)',
+ leewaySide: (deg, stbd) => `${deg.toFixed(1)}° ${stbd ? 'Sancak' : 'İskele'}`,
+ warnBothZero: 'Tekne ve akıntı hızı 0 kn; gemi hareketsiz.',
+ warnDriftOnly: 'STW 0 kn; akıntı planlanan rota yönünde sürükler.',
+ errZeroStw: 'STW 0 kn iken planlanan rota tutturulamaz.',
+ errCross: (c, s) => `Yanal akıntı (${c} kn) STW'den (${s} kn) büyük; rota tutturulamaz.`,
+ errNegSog: (sog) => `Karşı akıntı çok güçlü (net yer hızı ${sog} kn); ileri yol alınamıyor.`,
+ warnZeroSog: 'Karşı akıntı ilerlemeyi sıfırlıyor (SOG = 0.00 kn).',
+ s1Empty: 'Pusula gülü hazır — soldan sırayla değer girdikçe çizilir.',
+ s1Ready: 'Pusula gülü hazır — O merkezi ve 000°–360° halkası hizalandı.',
+ s2Track: (cog) => `Rota çizgisi — ${cog}.`,
+ s3Set: (set, d) => `Set doğrultusu — ${set} (${d}) nokta nokta çizildi.`,
+ s4RateZero: 'Akıntı hızı 0.0 kn — P noktası O merkezinde kalır.',
+ s4Rate: (set, rate) => `Akıntı hızı — ${set} doğrultusu üzerinde pergel ile ${rate} kn işaretlendi.`,
+ s5ErrNeg: "Karşı akıntı SOG'u negatife düşürüyor — rota tutturulamaz.",
+ s5ErrArc: 'Yay rota çizgisini kesmiyor — rota tutturulamaz.',
+ s5Arc: (stw, fwd) => `STW yayı — ${stw} kn${fwd ? ' (ileri kesişim)' : ''}.`,
+ s6Cts: (cts) => `Tekne vektörü — CTS ${cts}.`,
+ s7BothZero: 'STW ve akıntı 0.0 kn — gemi hareketsiz.',
+ s7ZeroErr: 'STW 0.0 kn — rota tutturulamaz.',
+ s7DriftOnly: (sog) => `STW 0.0 kn — akıntı ile yer hızı ${sog} kn.`,
+ s7Done: (sog) => `Yer hızı ${sog} kn — özetle karşılaştır.`,
+ tblStw: 'Suya Göre Hız (STW)',
+ tblSet: 'Akıntı Yönü (Set)',
+ tblRate: 'Akıntı Hızı (Rate)',
+ tblCog: 'Planlanan Rota (COG)',
+ tblDur: 'Seyir Süresi',
+ tblDurVal: (m) => `${m} dakika`,
+ tblCtsCompact: 'Rota (CTS)', tblCtsFull: 'Serdümen Rotası (CTS)',
+ tblSogCompact: 'Yer Hızı (SOG)', tblSogFull: 'Yere Göre Hız (SOG)',
+ tblCrabCompact: 'Düşme Açısı', tblCrabFull: 'Akıntı Düşme Açısı (Leeway)',
+ tblDistCompact: 'Mesafe', tblDistFull: 'Kat Edilen Mesafe',
+ tblDriftCompact: 'Sürüklenme', tblDriftFull: 'Sürüklenme Mesafesi',
+ tblCompCompact: 'ΔE / ΔN', tblCompFull: 'Doğu / Kuzey Hız Bileşeni',
+ tblStatus: 'Durum', tblUnreachableCompact: 'Rota tutturulamaz', tblUnreachableFull: 'Mevcut verilerle planlanan rota tutturulamaz',
+ tblCurCompCompact: 'Akıntı ΔE/ΔN', tblCurCompFull: 'Akıntı Doğu / Kuzey Bileşeni',
+ kpiCts: 'Rota (CTS)', kpiNone: 'Yok', kpiIncStw: 'STW artırın',
+ kpiSog: 'Yer Hızı (SOG)', kpiFailed: 'Tutturulamadı',
+ noRouteShort: 'Rota Yok',
+ cvZeroPrompt: 'Hız 0 kn — Değer girin',
+ cvArcErrNeg: 'Karşı akıntı güçlü — ileri kesişim yok',
+ cvArcErrMiss: 'Yay rota çizgisini kesmiyor',
+ cvLiveErr: 'STW yetersiz — Rota tutturulamıyor',
+ cvTrackLbl: (cog) => `CMG ${cog}`,
+ cvSetLbl: (set) => `Set ${set}`,
+ cvCurLbl: (rate, set) => `Set ${set} | Rate ${rate} kn`,
+ cvCtsLbl: (cts, stw) => `CTS ${cts} | S ${stw} kn`,
+ cvSogShort: (sog, cog) => `CMG ${cog} | SMG ${sog} kn`,
+ cvSogLive: (cog, sog) => `CMG ${cog} | SMG ${sog} kn`,
+ pngTitle: 'Akıntı Üçgeni (CTS) Hesaplama Raporu',
+ pngSub: 'Planlanan rota üzerinde gemi seyri, pervane izi ve vektör analizi',
+ pngSummaryHead: 'Hesaplama Özeti (CTS)',
+ pngOk: 'Tamamlandı', pngFail: 'Rota Tutturulamaz',
+ pngKpiCts: 'SERDÜMEN ROTASI (CTS)', pngImpossible: 'İmkansız',
+ pngKpiSog: 'YERE GÖRE HIZ (SOG)', pngKpiSogSub: (nm, m) => `${nm} NM (${m} dk)`, pngKpiSogFail: 'Planlanan rota tutturulamadı',
+ pngSecIn: 'GİRİLEN VERİLER', pngSecOut: 'HESAPLANAN DEĞERLER & BİLEŞENLER',
+ pngDiagHead: 'Akıntı Üçgeni & Planlanan Rota Diyagramı',
+ pngStep: (s) => `Çizim Adımı: ${s} / 7`, pngProg: (p) => `Seyir Konumu: %${p}`,
+ pngLegCts: 'Tekne CTS (>)', pngLegCur: 'Akıntı (>>>)', pngLegTrack: 'Planlanan Rota (>>)',
+ pngFile: 'akinti-ucgeni-cts-rapor.png'
+ },
+ en: {
+ docTitle: 'Current Triangle (CTS Calculator)',
+ appTitle: 'Current Triangle (CTS)',
+ dirs: ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'],
+ sample: 'Sample', sampleTitle: 'Load preset navigation example',
+ fullscreen: 'Fullscreen', exitFullscreen: 'Exit', fullscreenTitle: 'Toggle Fullscreen',
+ reset: 'Reset', resetTitle: 'Reset all parameters',
+ modeLive: 'Live', modeDraw: 'Plot',
+ pane1: '1. Intended Track (COG)',
+ pane2: '2. Tidal Stream / Current',
+ pane3: '3. Speed Through Water',
+ pane4: '4. Solution Summary',
+ lblTargetCog: 'Intended Track (COG)', unitDeg: 'deg',
+ lblDuration: 'Passage Duration', unitMin: 'min',
+ lblSet: 'Set (Direction)',
+ lblRate: 'Rate (Drift Speed)',
+ lblStw: 'Speed Through Water',
+ summaryComp: 'Vector Components',
+ downloadPng: 'Save PNG', downloadPngTitle: 'Download Summary + Plot PNG',
+ newCalc: 'New Plot',
+ gemCredit: 'Made with Gemini by Dokuz Eylül University student Osman Akbulut, 2030.',
+ stageLive: 'Live Current Triangle & Navigation Plot',
+ stageDraw: 'Current Triangle Construction (Compass Rose)',
+ zoomOutTitle: 'Zoom Out (−)', zoomResetTitle: 'Reset Zoom (100%)', zoomInTitle: 'Zoom In (+)',
+ drawPrevTitle: 'Previous construction step', drawNextTitle: 'Next construction step',
+ play: 'Play', pause: 'Pause', playPauseTitle: 'Play / Pause',
+ simTitle: 'Passage Simulation',
+ departureGhost: 'Departure Ghost', departureGhostTitle: 'Show reference vessel silhouette at departure point',
+ restart: 'Restart', restartTitle: 'Return vessel to departure point',
+ miniCts: 'CTS:', miniCurrent: 'Current:', miniSog: 'SOG:',
+ legendNorth: 'True North (★) = 000°–360°',
+ stepLabel: (s) => `Step ${s}/7`,
+ noLeeway: '0.0° (No allowance)',
+ leewaySide: (deg, stbd) => `${deg.toFixed(1)}° ${stbd ? 'Starboard' : 'Port'}`,
+ warnBothZero: 'STW and current rate are 0 kn; vessel is stationary.',
+ warnDriftOnly: 'STW is 0 kn; vessel drifts along intended track.',
+ errZeroStw: 'Intended track cannot be made good with 0 kn STW.',
+ errCross: (c, s) => `Cross-track current (${c} kn) exceeds STW (${s} kn); track unattainable.`,
+ errNegSog: (sog) => `Adverse current too strong (net SOG ${sog} kn); no headway made.`,
+ warnZeroSog: 'Adverse current cancels headway (SOG = 0.00 kn).',
+ s1Empty: 'Compass rose ready — enter values in sequence to plot.',
+ s1Ready: 'Compass rose ready — origin O and 000°–360° true scale aligned.',
+ s2Track: (cog) => `Track line — ${cog}.`,
+ s3Set: (set, d) => `Set bearing — ${set} (${d}) dotted line plotted.`,
+ s4RateZero: 'Rate is 0.0 kn — point P remains at origin O.',
+ s4Rate: (set, rate) => `Current rate — ${rate} kn swung with dividers along ${set}.`,
+ s5ErrNeg: 'Adverse current yields negative SOG — track unattainable.',
+ s5ErrArc: 'STW arc does not intersect track — unattainable.',
+ s5Arc: (stw, fwd) => `STW arc — ${stw} kn${fwd ? ' (forward intercept)' : ''}.`,
+ s6Cts: (cts) => `Water track — CTS ${cts}.`,
+ s7BothZero: 'STW and rate are 0.0 kn — vessel stationary.',
+ s7ZeroErr: 'STW is 0.0 kn — track unattainable.',
+ s7DriftOnly: (sog) => `STW is 0.0 kn — drifting at SOG ${sog} kn.`,
+ s7Done: (sog) => `Ground speed ${sog} kn — compare with summary.`,
+ tblStw: 'Speed Through Water (STW)',
+ tblSet: 'Set (Current Direction)',
+ tblRate: 'Rate (Current Speed)',
+ tblCog: 'Intended Track (COG)',
+ tblDur: 'Passage Duration',
+ tblDurVal: (m) => `${m} min`,
+ tblCtsCompact: 'Course (CTS)', tblCtsFull: 'Course to Steer (CTS)',
+ tblSogCompact: 'Ground Spd (SOG)', tblSogFull: 'Speed Over Ground (SOG)',
+ tblCrabCompact: 'Allowance', tblCrabFull: 'Current Allowance (Crab)',
+ tblDistCompact: 'Distance', tblDistFull: 'Distance Made Good',
+ tblDriftCompact: 'Drift Dist.', tblDriftFull: 'Total Drift Distance',
+ tblCompCompact: 'ΔE / ΔN', tblCompFull: 'East / North Velocity Comp.',
+ tblStatus: 'Status', tblUnreachableCompact: 'Track unattainable', tblUnreachableFull: 'Intended track unattainable with current inputs',
+ tblCurCompCompact: 'Current ΔE/ΔN', tblCurCompFull: 'Current East / North Comp.',
+ kpiCts: 'Course (CTS)', kpiNone: 'None', kpiIncStw: 'Increase STW',
+ kpiSog: 'Speed (SOG)', kpiFailed: 'Unattainable',
+ noRouteShort: 'No Track',
+ cvZeroPrompt: 'Speed 0 kn — Enter values',
+ cvArcErrNeg: 'Adverse current strong — no intercept',
+ cvArcErrMiss: 'STW arc misses track',
+ cvLiveErr: 'Insufficient STW — Track unattainable',
+ cvTrackLbl: (cog) => `CMG ${cog}`,
+ cvSetLbl: (set) => `Set ${set}`,
+ cvCurLbl: (rate, set) => `Set ${set} | Rate ${rate} kn`,
+ cvCtsLbl: (cts, stw) => `CTS ${cts} | S ${stw} kn`,
+ cvSogShort: (sog, cog) => `CMG ${cog} | SMG ${sog} kn`,
+ cvSogLive: (cog, sog) => `CMG ${cog} | SMG ${sog} kn`,
+ pngTitle: 'Current Triangle (CTS) Calculation Report',
+ pngSub: 'Vessel track, propeller wake, and vector analysis along Intended Track',
+ pngSummaryHead: 'Calculation Summary (CTS)',
+ pngOk: 'Valid Solution', pngFail: 'Track Unattainable',
+ pngKpiCts: 'COURSE TO STEER (CTS)', pngImpossible: 'Impossible',
+ pngKpiSog: 'SPEED OVER GROUND (SOG)', pngKpiSogSub: (nm, m) => `${nm} NM (${m} min)`, pngKpiSogFail: 'Intended track unattainable',
+ pngSecIn: 'INPUT PARAMETERS', pngSecOut: 'COMPUTED VALUES & COMPONENTS',
+ pngDiagHead: 'Current Triangle & Intended Track Diagram',
+ pngStep: (s) => `Plot Step: ${s} / 7`, pngProg: (p) => `Passage Progress: ${p}%`,
+ pngLegCts: 'Water Track CTS (>)', pngLegCur: 'Current (>>>)', pngLegTrack: 'Intended Track (>>)',
+ pngFile: 'current-triangle-cts-report.png'
+ }
+ };
+
+ const state = { lang:'tr', stw:10, rate:3, set:135, targetCog:180, durationMin:60, sampleIndex:0, stageMode:'live', setEntered:true };
+ const sim = { playing:true, progress:0, hold:0.7, endHold:0, time:0, ghost:true, lastTs:0, pct:-1, playUi:null };
+ const draw = { step:1, progress:0, playing:false, hold:0.45, dur:1.35, pauseEnd:false, stopAt:null };
+ const view = { zoom:1, panX:0, panY:0, min:1, max:4.5 };
+
+ const T = () => I18N[state.lang];
+ const $ = (id) => document.getElementById(id);
+
+ const IDS = ['appTitle','btnLangTr','btnLangEn','canvasPanel','triangleCanvas','stageTitle','btnModeDraw','btnModeLive',
+ 'drawCaptionStep','drawCaptionText','drawBar','liveBar','btnDrawPrev','btnDrawToggle','btnDrawNext',
+ 'rangeDrawStep','drawStepCounter','inputStw','rangeStw','hintStw','lblStw','inputRate','rangeRate',
+ 'hintRate','lblRate','inputSet','rangeSet','hintSet','lblSet','unitSet','inputTargetCog','rangeTargetCog',
+ 'hintTargetCog','lblTargetCog','unitTargetCog','inputDuration','hintDuration','lblDuration','unitDuration',
+ 'statusAlert','summaryKpis','summaryOutputs','summaryCompTitle','miniLbl1','miniLbl2','miniLbl3',
+ 'miniVal1','miniVal2','miniVal3','legendNorth','simTitleLabel','lblDepartureGhost','txtDepartureGhost',
+ 'btnSimToggle','btnSimRestart','rangeSimProgress','simPctLabel','chkDepartureGhost','btnSampleGlobal',
+ 'btnFullscreen','fullscreenText','btnQuickPng','btnResetGlobal','btnNewCalc','btnDownloadPng',
+ 'btnZoomOut','btnZoomReset','btnZoomIn','gemCreditText'];
+ const el = Object.fromEntries(IDS.map((k) => [k, $(k)]));
+ const panes = document.querySelectorAll('.pane');
+
+ const mainCtx = el.triangleCanvas.getContext('2d', { alpha: false });
+ let ctx = mainCtx, latest = null, size = { w:480, h:480, dpr:1 }, rafId = 0;
+ let placedBoxes = [];
+
+ const bgCache = { cv: document.createElement('canvas'), key: '' };
+
+ const norm = (d) => !Number.isFinite(d) ? 0 : ((d = ((d % 360) + 360) % 360), Math.abs(d - 360) < 1e-9 || Math.abs(d) < 1e-9 ? 0 : d);
+ const diffDeg = (a, b) => { const d = ((b - a + 540) % 360) - 180; return Math.abs(d) < 1e-7 ? 0 : d; };
+ const fDeg = (d) => d == null || !Number.isFinite(d) ? '—' : (((d = Math.round(norm(d) * 10) / 10) >= 360 ? 0 : d).toFixed(1).padStart(5, '0') + '°');
+ const fKn = (v) => v == null || !Number.isFinite(v) ? '—' : `${v.toFixed(2)} kn`;
+ const dirStr = (d) => d == null || !Number.isFinite(d) ? '' : T().dirs[Math.round(norm(d) / 22.5) % 16];
+ const sideStr = (d) => Math.abs(d) < 0.05 ? T().noLeeway : T().leewaySide(Math.abs(d), d > 0);
+ const polar = (s, b) => { const r = norm(b) * D2R; return { x: s * Math.sin(r), y: s * Math.cos(r) }; };
+ const lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+ const ease = (t) => (t = Math.max(0, Math.min(1, t)), t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+ const sgn = (n, d = 1) => `${n >= 0 ? '+' : ''}${n.toFixed(d)}`;
+ const parseNum = (raw) => parseFloat(String(raw).replace(',', '.'));
+
+ function applyLanguage(lang) {
+ state.lang = lang === 'en' ? 'en' : 'tr';
+ const t = T(), isTr = state.lang === 'tr';
+ document.documentElement.lang = state.lang;
+ document.title = t.docTitle;
+ el.appTitle.textContent = t.appTitle;
+
+ el.btnLangTr.classList.toggle('active', isTr); el.btnLangTr.setAttribute('aria-pressed', String(isTr));
+ el.btnLangEn.classList.toggle('active', !isTr); el.btnLangEn.setAttribute('aria-pressed', String(!isTr));
+
+ el.btnSampleGlobal.textContent = t.sample; el.btnSampleGlobal.title = t.sampleTitle;
+ el.btnFullscreen.title = t.fullscreenTitle;
+ el.fullscreenText.textContent = isFs() ? t.exitFullscreen : t.fullscreen;
+ el.btnResetGlobal.textContent = t.reset; el.btnResetGlobal.title = t.resetTitle;
+ el.btnModeLive.textContent = t.modeLive; el.btnModeDraw.textContent = t.modeDraw;
+
+ $('step-3').setAttribute('data-title', t.pane1);
+ $('step-2').setAttribute('data-title', t.pane2);
+ $('step-1').setAttribute('data-title', t.pane3);
+ $('step-4').setAttribute('data-title', t.pane4);
+
+ el.lblTargetCog.textContent = t.lblTargetCog; el.unitTargetCog.textContent = t.unitDeg;
+ el.lblDuration.textContent = t.lblDuration; el.unitDuration.textContent = t.unitMin;
+ el.lblSet.textContent = t.lblSet; el.unitSet.textContent = t.unitDeg;
+ el.lblRate.textContent = t.lblRate; el.lblStw.textContent = t.lblStw;
+ el.summaryCompTitle.textContent = t.summaryComp;
+
+ el.btnDownloadPng.textContent = el.btnQuickPng.textContent = t.downloadPng;
+ el.btnDownloadPng.title = el.btnQuickPng.title = t.downloadPngTitle;
+ el.btnNewCalc.textContent = t.newCalc;
+ el.gemCreditText.textContent = t.gemCredit;
+
+ el.stageTitle.textContent = state.stageMode === 'draw' ? t.stageDraw : t.stageLive;
+ el.btnZoomOut.title = t.zoomOutTitle; el.btnZoomReset.title = t.zoomResetTitle; el.btnZoomIn.title = t.zoomInTitle;
+
+ el.btnDrawPrev.title = t.drawPrevTitle; el.btnDrawNext.title = t.drawNextTitle;
+ el.btnDrawToggle.title = t.playPauseTitle; el.btnDrawToggle.textContent = draw.playing ? t.pause : t.play;
+
+ el.simTitleLabel.textContent = t.simTitle;
+ el.lblDepartureGhost.title = t.departureGhostTitle; el.txtDepartureGhost.textContent = t.departureGhost;
+ el.btnSimToggle.title = t.playPauseTitle; el.btnSimToggle.textContent = sim.playing ? t.pause : t.play;
+ el.btnSimRestart.textContent = t.restart; el.btnSimRestart.title = t.restartTitle;
+
+ el.miniLbl1.textContent = t.miniCts; el.miniLbl2.textContent = t.miniCurrent; el.miniLbl3.textContent = t.miniSog;
+ el.legendNorth.textContent = t.legendNorth;
+
+ sim.playUi = sim.playing;
+ updateAll();
+ }
+
+ function clampPan() {
+ if (view.zoom <= 1) { view.panX = 0; view.panY = 0; return; }
+ const maxPanX = size.w * 0.5 * (view.zoom - 1);
+ const maxPanY = size.h * 0.5 * (view.zoom - 1);
+ view.panX = Math.max(-maxPanX, Math.min(maxPanX, view.panX));
+ view.panY = Math.max(-maxPanY, Math.min(maxPanY, view.panY));
+ }
+
+ function syncZoomUI() {
+ const pct = Math.round(view.zoom * 100);
+ el.btnZoomReset.textContent = `${pct}%`;
+ const zoomed = view.zoom > 1.001;
+ el.btnZoomReset.classList.toggle('is-zoomed', zoomed);
+ el.btnZoomOut.disabled = !zoomed;
+ el.btnZoomIn.disabled = view.zoom >= view.max - 0.01;
+ el.triangleCanvas.classList.toggle('is-zoomed', zoomed);
+ }
+
+ function setZoom(nextZoom, focalX = size.w * 0.5, focalY = size.h * 0.5, redraw = true) {
+ const z = Math.max(view.min, Math.min(view.max, nextZoom));
+ if (z <= 1.01) {
+ view.zoom = 1; view.panX = 0; view.panY = 0;
+ } else {
+ const cx = size.w * 0.5, cy = size.h * 0.5, ratio = z / view.zoom;
+ view.panX = (focalX - cx) * (1 - ratio) + view.panX * ratio;
+ view.panY = (focalY - cy) * (1 - ratio) + view.panY * ratio;
+ view.zoom = z;
+ clampPan();
+ }
+ syncZoomUI();
+ if (redraw && latest && !rafId) render(latest);
+ }
+
+ function resetView(redraw = true) { setZoom(1, size.w * 0.5, size.h * 0.5, redraw); }
+
+ function calc() {
+ const t = T();
+ const stw = Math.max(0, +state.stw || 0), rate = Math.max(0, +state.rate || 0);
+ const set = norm(+state.set || 0), targetCog = norm(+state.targetCog || 0);
+ const durMin = Number.isFinite(+state.durationMin) && +state.durationMin > 0 ? +state.durationMin : 60;
+ const durHr = durMin / 60, currentVec = polar(rate, set);
+
+ let possible = true, error = null, warning = null, fail = null, skipNeg = false;
+ let cts = null, sog = 0, crab = 0, vesselVec = { x:0, y:0 }, groundVec = { x:0, y:0 };
+
+ if (stw < 1e-9 && rate < 1e-9) {
+ cts = targetCog; warning = t.warnBothZero;
+ } else if (stw < 1e-9) {
+ if (Math.abs(diffDeg(set, targetCog)) < 0.05) {
+ cts = targetCog; sog = rate; groundVec = { ...currentVec };
+ warning = t.warnDriftOnly;
+ } else {
+ possible = false; fail = 'zero_stw'; error = t.errZeroStw;
+ }
+ } else if (rate < 1e-9) {
+ cts = targetCog; sog = stw; vesselVec = polar(stw, cts); groundVec = { ...vesselVec };
+ } else {
+ const a = (set - targetCog) * D2R, cross = rate * Math.sin(a), along = rate * Math.cos(a), sinB = -cross / stw;
+ if (Math.abs(sinB) > 1 + 1e-9) {
+ possible = false; fail = 'no_intersect';
+ error = t.errCross(Math.abs(cross).toFixed(2), stw.toFixed(2));
+ } else {
+ const b = Math.asin(Math.max(-1, Math.min(1, sinB))), altSog = -stw * Math.cos(b) + along;
+ crab = b * R2D; sog = stw * Math.cos(b) + along;
+ if (altSog < -1e-6 && sog >= -1e-6) skipNeg = true;
+ if (sog < -1e-6) {
+ possible = false; fail = 'negative_sog';
+ error = t.errNegSog(sog.toFixed(2));
+ } else {
+ cts = norm(targetCog + crab);
+ if (Math.abs(sog) <= 1e-6) { sog = 0; warning = t.warnZeroSog; }
+ vesselVec = polar(stw, cts);
+ groundVec = { x: vesselVec.x + currentVec.x, y: vesselVec.y + currentVec.y };
+ }
+ }
+ }
+ return { possible, warning, error, fail, skipNeg, stw, cts, rate, set, sog, targetCog, crab, vesselVec, currentVec, groundVec, durMin, durHr };
+ }
+
+ const getSeq = (r) => r.stw < 1e-9 ? [1,2,3,4,7] : !r.possible ? [1,2,3,4,5] : [1,2,3,4,5,6,7];
+
+ function stepMeta(s, r) {
+ const t = T();
+ if (s === 1) return { tone:'info', text: (r.stw < 1e-6 && r.rate < 1e-6 && !state.setEntered && r.targetCog < 1e-6) ? t.s1Empty : t.s1Ready };
+ if (s === 2) return { tone:'info', text: t.s2Track(fDeg(r.targetCog)) };
+ if (s === 3) return { tone:'info', text: t.s3Set(fDeg(r.set), dirStr(r.set)) };
+ if (s === 4) return { tone:'info', text: r.rate < 1e-6 ? t.s4RateZero : t.s4Rate(fDeg(r.set), r.rate.toFixed(1)) };
+ if (s === 5) {
+ if (!r.possible) return { tone:'error', text: r.fail === 'negative_sog' ? t.s5ErrNeg : t.s5ErrArc };
+ return { tone:'info', text: t.s5Arc(r.stw.toFixed(1), r.skipNeg) };
+ }
+ if (s === 6) return { tone:'info', text: t.s6Cts(fDeg(r.cts)) };
+ if (r.stw < 1e-9) {
+ if (r.rate < 1e-9) return { tone:'warn', text: t.s7BothZero };
+ if (!r.possible) return { tone:'error', text: t.s7ZeroErr };
+ return { tone:'warn', text: t.s7DriftOnly(r.sog.toFixed(2)) };
+ }
+ return { tone:'success', text: t.s7Done(r.sog.toFixed(2)) };
+ }
+
+ function summaryRows(r, compact = true) {
+ const t = T();
+ const inp = [
+ [t.tblStw, fKn(r.stw)],
+ [t.tblSet, `${fDeg(r.set)} (${dirStr(r.set)})`],
+ [t.tblRate, fKn(r.rate)],
+ [t.tblCog, `${fDeg(r.targetCog)} (${dirStr(r.targetCog)})`],
+ [t.tblDur, t.tblDurVal(Math.round(r.durMin))]
+ ];
+ const out = r.possible ? [
+ [compact ? t.tblCtsCompact : t.tblCtsFull, `${fDeg(r.cts)} (${dirStr(r.cts)})`],
+ [compact ? t.tblSogCompact : t.tblSogFull, fKn(r.sog)],
+ [compact ? t.tblCrabCompact : t.tblCrabFull, sideStr(r.crab)],
+ [compact ? t.tblDistCompact : t.tblDistFull, `${(r.sog * r.durHr).toFixed(2)} NM`],
+ [compact ? t.tblDriftCompact : t.tblDriftFull, `${(r.rate * r.durHr).toFixed(2)} NM`],
+ [compact ? t.tblCompCompact : t.tblCompFull, compact ? `${sgn(r.groundVec.x)} / ${sgn(r.groundVec.y)} kn` : `ΔE: ${sgn(r.groundVec.x, 2)} kn | ΔN: ${sgn(r.groundVec.y, 2)} kn`]
+ ] : [
+ [t.tblStatus, compact ? t.tblUnreachableCompact : t.tblUnreachableFull],
+ [compact ? t.tblCurCompCompact : t.tblCurCompFull, compact ? `${sgn(r.currentVec.x)} / ${sgn(r.currentVec.y)} kn` : `ΔE: ${sgn(r.currentVec.x, 2)} kn | ΔN: ${sgn(r.currentVec.y, 2)} kn`]
+ ];
+ return { inp, out };
+ }
+
+ const drawShipActive = (r) => state.stageMode === 'draw' && draw.step === 7 && draw.progress >= 0.99 && r.possible && r.sog > 1e-6;
+
+ function needsLoop() {
+ if (document.hidden) return false;
+ const r = latest || calc();
+ if (state.stageMode === 'draw') return draw.playing || drawShipActive(r);
+ return r.stw > 1e-4 || r.rate > 1e-4;
+ }
+
+ function ensureLoop() {
+ if (!rafId && needsLoop()) {
+ sim.lastTs = 0;
+ rafId = requestAnimationFrame(tick);
+ }
+ }
+
+ function clampStep(r) {
+ const seq = getSeq(r);
+ if (!seq.includes(draw.step)) {
+ draw.step = seq.reduce((a, s) => s <= draw.step ? s : a, seq[0]);
+ draw.progress = 1;
+ }
+ return seq;
+ }
+
+ function syncDrawUI(r) {
+ const t = T(), seq = clampStep(r), idx = seq.indexOf(draw.step), m = stepMeta(draw.step, r);
+ el.drawCaptionStep.textContent = t.stepLabel(draw.step);
+ el.drawCaptionText.textContent = m.text;
+ el.drawBar.className = 'bottom-bar' + (m.tone === 'info' ? '' : ` is-${m.tone}`);
+ el.drawStepCounter.textContent = `${draw.step}/7`;
+ el.btnDrawPrev.disabled = idx <= 0 && draw.progress <= 0.05;
+ el.btnDrawNext.disabled = idx >= seq.length - 1 && draw.progress >= 0.99;
+ el.btnDrawToggle.textContent = draw.playing ? t.pause : t.play;
+ const maxR = seq.length * 100;
+ if (+el.rangeDrawStep.max !== maxR) el.rangeDrawStep.max = String(maxR);
+ el.rangeDrawStep.value = String(Math.max(0, Math.min(maxR, Math.round((idx + draw.progress) * 100))));
+ const focus = state.stageMode === 'draw' ? FOCUS_MAP[draw.step] : null;
+ panes.forEach((p) => p.classList.toggle('is-draw-focus', p.id === focus));
+ }
+
+ function syncInputs() {
+ el.inputStw.value = state.stw; el.rangeStw.value = Math.min(+el.rangeStw.max, state.stw);
+ el.inputRate.value = state.rate; el.rangeRate.value = Math.min(+el.rangeRate.max, state.rate);
+ el.inputSet.value = state.set; el.rangeSet.value = norm(state.set);
+ el.inputTargetCog.value = state.targetCog; el.rangeTargetCog.value = norm(state.targetCog);
+ el.inputDuration.value = state.durationMin;
+ }
+
+ function syncSimUI() {
+ const t = T(), p = Math.round(sim.progress * 100);
+ if (p !== sim.pct) { sim.pct = p; el.rangeSimProgress.value = (sim.progress * 100).toFixed(1); el.simPctLabel.textContent = `${p}%`; }
+ if (sim.playing !== sim.playUi) { sim.playUi = sim.playing; el.btnSimToggle.textContent = sim.playing ? t.pause : t.play; }
+ }
+
+ function setMode(mode) {
+ const t = T(), next = mode === 'draw' ? 'draw' : 'live', toDraw = next === 'draw' && state.stageMode !== 'draw';
+ state.stageMode = next;
+ const isD = next === 'draw';
+ el.btnModeDraw.classList.toggle('active', isD); el.btnModeDraw.setAttribute('aria-selected', String(isD));
+ el.btnModeLive.classList.toggle('active', !isD); el.btnModeLive.setAttribute('aria-selected', String(!isD));
+ el.drawBar.hidden = !isD; el.liveBar.hidden = isD;
+ el.stageTitle.textContent = isD ? t.stageDraw : t.stageLive;
+
+ if (toDraw) {
+ Object.assign(state, { stw:0, rate:0, set:0, targetCog:0, setEntered:false });
+ Object.assign(sim, { progress:0, hold:0, endHold:0 });
+ Object.assign(draw, { step:1, progress:1, playing:false, hold:0, pauseEnd:false, stopAt:null });
+ syncInputs(); syncSimUI(); updateAll(); return;
+ }
+ if (!isD) draw.playing = false;
+ const r = latest || calc();
+ syncDrawUI(r); render(r); ensureLoop();
+ }
+
+ function rr(c, x, y, w, h, r, fill, stroke, lw = 1.2) {
+ c.beginPath();
+ if (c.roundRect) c.roundRect(x, y, w, h, r);
+ else { c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+ if (fill) { c.fillStyle = fill; c.fill(); }
+ if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.stroke(); }
+ }
+
+ function paintStaticBase(c, w, h, cx, cy, R, maxKn, hi) {
+ const g = c.createRadialGradient(cx, cy, 10, cx, cy, Math.max(w, h) * 0.65);
+ g.addColorStop(0, '#fff'); g.addColorStop(0.75, '#f8fafc'); g.addColorStop(1, '#eaf2fa');
+ c.fillStyle = g; c.fillRect(0, 0, w, h);
+
+ const M = '#9b3d87', MD = '#7a2568', MS = 'rgba(155,61,135,.36)', MF = 'rgba(155,61,135,.15)';
+ c.save();
+ if (hi) { c.strokeStyle = 'rgba(155,61,135,.22)'; c.lineWidth = 9; c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.stroke(); }
+
+ const stepKn = maxKn <= 6 ? 2 : maxKn <= 15 ? 5 : maxKn <= 30 ? 10 : 15;
+ c.font = `600 9.5px ${FONT}`; c.textAlign = 'left'; c.textBaseline = 'middle';
+ for (let k = stepKn; k < maxKn * 0.94; k += stepKn) {
+ const r = (k / maxKn) * R;
+ c.strokeStyle = 'rgba(148,163,184,.4)'; c.lineWidth = 1; c.setLineDash([3, 4]);
+ c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.stroke(); c.setLineDash([]);
+ const lbl = `${k} kn`;
+ c.lineWidth = 2.6; c.strokeStyle = 'rgba(255,255,255,.92)'; c.strokeText(lbl, cx + 4, cy - r + 7);
+ c.fillStyle = '#64748b'; c.fillText(lbl, cx + 4, cy - r + 7);
+ }
+
+ c.strokeStyle = MF; c.lineWidth = 1;
+ c.beginPath(); c.moveTo(cx, cy - R); c.lineTo(cx, cy + R); c.moveTo(cx - R, cy); c.lineTo(cx + R, cy); c.stroke();
+
+ c.strokeStyle = hi ? MD : M; c.lineWidth = hi ? 1.9 : 1.4; c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.stroke();
+ c.strokeStyle = MS; c.lineWidth = 0.85; c.beginPath(); c.arc(cx, cy, R - 9, 0, TAU); c.stroke();
+
+ const show10 = R >= 135;
+ c.font = `700 ${R >= 200 ? 10 : 8.5}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+ for (let d = 0; d < 360; d++) {
+ const rad = (d - 90) * D2R, cs = Math.cos(rad), sn = Math.sin(rad);
+ const t10 = d % 10 === 0, t5 = d % 5 === 0, tl = t10 ? 9.5 : t5 ? 6 : 3;
+ c.strokeStyle = t10 ? MD : t5 ? M : MS; c.lineWidth = t10 ? 1.35 : t5 ? 0.9 : 0.6;
+ c.beginPath(); c.moveTo(cx + cs * (R - tl), cy + sn * (R - tl)); c.lineTo(cx + cs * R, cy + sn * R); c.stroke();
+ if (t10 && d && (show10 || d % 30 === 0)) {
+ const lr = R + (R >= 200 ? 11.5 : 9);
+ c.save(); c.translate(cx + cs * lr, cy + sn * lr); c.rotate(rad + Math.PI * 0.5);
+ c.fillStyle = d % 90 === 0 ? MD : M; c.fillText(String(d).padStart(3, '0'), 0, 0); c.restore();
+ }
+ }
+
+ c.save(); c.translate(cx, cy - R - 10.5); c.fillStyle = '#fff'; c.strokeStyle = MD; c.lineWidth = 1.25; c.beginPath();
+ for (let i = 0; i < 10; i++) {
+ const rrStar = i % 2 ? 2.4 : 5.8, a = -Math.PI * 0.5 + i * Math.PI / 5;
+ i ? c.lineTo(Math.cos(a) * rrStar, Math.sin(a) * rrStar) : c.moveTo(Math.cos(a) * rrStar, Math.sin(a) * rrStar);
+ }
+ c.closePath(); c.fill(); c.stroke(); c.restore();
+
+ c.fillStyle = '#fff'; c.strokeStyle = MD; c.lineWidth = 1.2;
+ c.beginPath(); c.arc(cx, cy, 2.8, 0, TAU); c.fill(); c.stroke();
+ c.restore();
+ }
+
+ function drawStaticBase(w, h, cx, cy, R, maxKn, hi) {
+ if (ctx !== mainCtx || view.zoom > 1.01) {
+ paintStaticBase(ctx, w, h, cx, cy, R, maxKn, hi);
+ return;
+ }
+ const key = `${w}|${h}|${size.dpr}|${maxKn}|${hi ? 1 : 0}`;
+ if (bgCache.key !== key) {
+ bgCache.key = key;
+ bgCache.cv.width = Math.floor(w * size.dpr);
+ bgCache.cv.height = Math.floor(h * size.dpr);
+ const bc = bgCache.cv.getContext('2d', { alpha: false });
+ bc.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
+ paintStaticBase(bc, w, h, cx, cy, R, maxKn, hi);
+ }
+ ctx.drawImage(bgCache.cv, 0, 0, w, h);
+ }
+
+ function drawAmbientFlow(cx, cy, R, rate, setDeg, t) {
+ if (rate < 0.05) return;
+ const rad = norm(setDeg) * D2R, ux = Math.sin(rad), uy = -Math.cos(rad), px = -uy, py = ux;
+ ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R - 3, 0, TAU); ctx.clip();
+ const shift = (t * Math.min(44, 12 + rate * 4.5)) % 56, n = Math.ceil(R / 46);
+ ctx.strokeStyle = 'rgba(234,88,12,.13)'; ctx.lineWidth = 1.25; ctx.lineCap = 'round'; ctx.beginPath();
+ for (let i = -n; i <= n; i++) {
+ const bx = cx + px * i * 46, by = cy + py * i * 46, bias = ((i * 19) % 56 + 56) % 56;
+ for (let s = -R - 56; s <= R + 56; s += 56) {
+ const d = s + ((shift + bias) % 56), x1 = bx + ux * d, y1 = by + uy * d, x2 = x1 + ux * 16, y2 = y1 + uy * 16;
+ ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+ ctx.moveTo(x2 - ux * 4 + px * 2.3, y2 - uy * 4 + py * 2.3); ctx.lineTo(x2, y2); ctx.lineTo(x2 - ux * 4 - px * 2.3, y2 - uy * 4 - py * 2.3);
+ }
+ }
+ ctx.stroke(); ctx.restore();
+ }
+
+ function drawVector(p1, p2, { color, width, alpha = 1, hi = false, chev = 0 }) {
+ const dx = p2.x - p1.x, dy = p2.y - p1.y, len = Math.hypot(dx, dy);
+ if (len < 1.5) return;
+ const a = Math.atan2(dy, dx), hl = Math.min(13, Math.max(8, len * 0.25));
+ ctx.save(); ctx.globalAlpha = alpha;
+ if (hi) {
+ ctx.save(); ctx.strokeStyle = color; ctx.globalAlpha = 0.2; ctx.lineWidth = width + 8; ctx.lineCap = 'round';
+ ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke(); ctx.restore();
+ }
+ ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round';
+ ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x - hl * 0.65 * Math.cos(a), p2.y - hl * 0.65 * Math.sin(a)); ctx.stroke();
+ ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(p2.x, p2.y);
+ ctx.lineTo(p2.x - hl * Math.cos(a - 0.42), p2.y - hl * Math.sin(a - 0.42));
+ ctx.lineTo(p2.x - hl * Math.cos(a + 0.42), p2.y - hl * Math.sin(a + 0.42));
+ ctx.closePath(); ctx.fill();
+ if (chev && len > 38) {
+ const ux = dx / len, uy = dy / len, mx = (p1.x + p2.x) * 0.5, my = (p1.y + p2.y) * 0.5;
+ const c1 = Math.cos(a - 0.55) * 5.5, s1 = Math.sin(a - 0.55) * 5.5, c2 = Math.cos(a + 0.55) * 5.5, s2 = Math.sin(a + 0.55) * 5.5;
+ ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.beginPath();
+ for (let i = 0; i < chev; i++) {
+ const off = (i - (chev - 1) * 0.5) * 7, qx = mx + ux * off, qy = my + uy * off;
+ ctx.moveTo(qx - c1, qy - s1); ctx.lineTo(qx, qy); ctx.lineTo(qx - c2, qy - s2);
+ }
+ ctx.stroke();
+ }
+ ctx.restore();
+ }
+
+ function drawTicks(p1, p2) {
+ const dx = p2.x - p1.x, dy = p2.y - p1.y, len = Math.hypot(dx, dy);
+ if (len < 42) return;
+ const nx = (-dy / len) * 4, ny = (dx / len) * 4;
+ ctx.save(); ctx.globalAlpha = 0.55; ctx.strokeStyle = '#059669'; ctx.lineWidth = 1.4; ctx.beginPath();
+ for (let i = 1; i < 4; i++) { const t = i * 0.25, x = p1.x + dx * t, y = p1.y + dy * t; ctx.moveTo(x - nx, y - ny); ctx.lineTo(x + nx, y + ny); }
+ ctx.stroke(); ctx.restore();
+ }
+
+ function drawDottedRay(p1, p2, color, width, alpha, hi) {
+ if (Math.hypot(p2.x - p1.x, p2.y - p1.y) < 2) return;
+ ctx.save();
+ if (hi) { ctx.strokeStyle = color; ctx.globalAlpha = 0.16; ctx.lineWidth = width + 7; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke(); }
+ ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.setLineDash([1.6, 8]);
+ ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+ ctx.restore();
+ }
+
+ function drawPt(pt, lbl, color, hi) {
+ ctx.save();
+ if (hi) { ctx.strokeStyle = color; ctx.globalAlpha = 0.28; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(pt.x, pt.y, 7.5, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
+ ctx.fillStyle = '#fff'; ctx.strokeStyle = color; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(pt.x, pt.y, 4.6, 0, TAU); ctx.fill(); ctx.stroke();
+ if (lbl) {
+ ctx.font = `800 11.5px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+ ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(255,255,255,.94)'; ctx.strokeText(lbl, pt.x + 8, pt.y - 6);
+ ctx.fillStyle = color; ctx.fillText(lbl, pt.x + 8, pt.y - 6);
+ }
+ ctx.restore();
+ }
+
+ function drawRuler(p1, p2, prog, accent, scale) {
+ const dx = p2.x - p1.x, dy = p2.y - p1.y, len = Math.hypot(dx, dy);
+ if (len < 6) return;
+ const cur = lerp(p1, p2, prog), rLen = Math.max(len + 32, 110);
+ ctx.save(); ctx.translate(p1.x, p1.y); ctx.rotate(Math.atan2(dy, dx));
+ ctx.save(); ctx.shadowColor = 'rgba(15,23,42,.16)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2;
+ rr(ctx, -12, 4, rLen, 24, 4, 'rgba(254,249,195,.9)', '#b45309', 1.3); ctx.restore();
+ ctx.fillStyle = 'rgba(255,255,255,.38)'; ctx.fillRect(-10, 5, rLen - 4, 6);
+ const ts = Math.max(7, scale);
+ ctx.strokeStyle = ctx.fillStyle = '#78350f'; ctx.font = `700 8.5px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineWidth = 1;
+ ctx.beginPath();
+ for (let x = 0, k = 0; x <= rLen - 18; x += ts, k++) {
+ const f = k % 5 === 0; ctx.moveTo(x, 4); ctx.lineTo(x, f ? 14 : 9.5);
+ if (f && k > 0 && ts * 5 >= 22) ctx.fillText(String(k), x, 14.5);
+ }
+ ctx.stroke(); ctx.restore();
+
+ ctx.save(); ctx.translate(cur.x, cur.y); ctx.rotate(-0.62);
+ ctx.fillStyle = '#fde68a'; ctx.strokeStyle = '#78350f'; ctx.lineWidth = 0.9;
+ ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-4.8, -11); ctx.lineTo(4.8, -11); ctx.closePath(); ctx.fill(); ctx.stroke();
+ ctx.fillStyle = accent; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-2.1, -4.8); ctx.lineTo(2.1, -4.8); ctx.closePath(); ctx.fill();
+ ctx.fillStyle = '#0f2942'; ctx.fillRect(-4.8, -37, 9.6, 26);
+ ctx.fillStyle = accent; ctx.fillRect(-4.8, -42, 9.6, 5);
+ ctx.strokeStyle = accent; ctx.globalAlpha = 0.55; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(0, 0, 6, 0, TAU); ctx.stroke();
+ ctx.restore();
+ }
+
+ function drawCompass(cPt, tPt, accent, rLbl) {
+ const dx = tPt.x - cPt.x, dy = tPt.y - cPt.y, span = Math.hypot(dx, dy);
+ if (span < 4) return;
+ const mx = (cPt.x + tPt.x) * 0.5, my = (cPt.y + tPt.y) * 0.5;
+ let nx = -dy / span, ny = dx / span; if (ny > 0) { nx = -nx; ny = -ny; }
+ const h = Math.max(54, Math.min(96, span * 0.78)), hx = mx + nx * h, hy = my + ny * h;
+ ctx.save();
+ ctx.strokeStyle = accent; ctx.globalAlpha = 0.55; ctx.lineWidth = 1.3; ctx.setLineDash([4, 4]);
+ ctx.beginPath(); ctx.moveTo(cPt.x, cPt.y); ctx.lineTo(tPt.x, tPt.y); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+ if (rLbl && span > 34) {
+ ctx.font = `700 10.5px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+ ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(255,255,255,.94)'; ctx.strokeText(rLbl, mx, my - 10);
+ ctx.fillStyle = accent; ctx.fillText(rLbl, mx, my - 10);
+ }
+ ctx.lineCap = 'round';
+ ctx.strokeStyle = 'rgba(15,23,42,.16)'; ctx.lineWidth = 6.5; ctx.beginPath(); ctx.moveTo(cPt.x + 2, cPt.y + 3); ctx.lineTo(hx + 2, hy + 3); ctx.lineTo(tPt.x + 2, tPt.y + 3); ctx.stroke();
+ const a1 = Math.atan2(cPt.y - hy, cPt.x - hx), a2 = Math.atan2(tPt.y - hy, tPt.x - hx), df = Math.atan2(Math.sin(a2 - a1), Math.cos(a2 - a1));
+ ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(hx, hy, Math.min(h * 0.44, 34), a1, a1 + df, df < 0); ctx.stroke();
+ ctx.strokeStyle = '#334155'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(cPt.x, cPt.y); ctx.lineTo(hx, hy); ctx.stroke();
+ ctx.strokeStyle = '#0f2942'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(tPt.x, tPt.y); ctx.lineTo(hx, hy); ctx.stroke();
+ ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + nx * 16, hy + ny * 16); ctx.stroke();
+ ctx.fillStyle = '#f1f5f9'; ctx.strokeStyle = '#0f2942'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(hx, hy, 6.5, 0, TAU); ctx.fill(); ctx.stroke();
+ ctx.fillStyle = '#0f2942'; ctx.beginPath(); ctx.arc(cPt.x, cPt.y, 3.6, 0, TAU); ctx.fill();
+ ctx.fillStyle = accent; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(tPt.x, tPt.y, 4.5, 0, TAU); ctx.fill(); ctx.stroke();
+ ctx.restore();
+ }
+
+ function drawWake(x, y, hdg, stw, L, t, alpha) {
+ if (stw < 0.05) return;
+ const sf = Math.min(1.6, 0.45 + stw / 14), wl = L * (1.25 + sf * 0.95), sy = L * 0.48, kl = wl * 0.9, ks = L * (0.48 + sf * 0.22), by = -L * 0.36;
+ ctx.save(); ctx.translate(x, y); ctx.rotate(norm(hdg) * D2R); ctx.globalAlpha = alpha;
+ const kg = ctx.createLinearGradient(0, by, 0, sy + kl);
+ kg.addColorStop(0, 'rgba(14,165,233,.24)'); kg.addColorStop(0.55, 'rgba(56,189,248,.14)'); kg.addColorStop(1, 'rgba(56,189,248,0)');
+ ctx.strokeStyle = kg; ctx.lineWidth = 1.5; ctx.beginPath();
+ for (const s of [-1, 1]) { ctx.moveTo(s * L * 0.07, by); ctx.quadraticCurveTo(s * L * 0.28, sy + kl * 0.28, s * ks, sy + kl); }
+ ctx.stroke();
+
+ const jg = ctx.createLinearGradient(0, sy, 0, sy + wl);
+ jg.addColorStop(0, 'rgba(2,132,199,.48)'); jg.addColorStop(0.28, 'rgba(56,189,248,.34)'); jg.addColorStop(0.68, 'rgba(125,211,252,.18)'); jg.addColorStop(1, 'rgba(186,230,253,0)');
+ ctx.fillStyle = jg; ctx.beginPath();
+ ctx.moveTo(-L * 0.055, sy); ctx.quadraticCurveTo(-L * 0.14, sy + wl * 0.55, -L * 0.24, sy + wl);
+ ctx.lineTo(L * 0.24, sy + wl); ctx.quadraticCurveTo(L * 0.14, sy + wl * 0.55, L * 0.055, sy); ctx.closePath(); ctx.fill();
+
+ const fg = ctx.createLinearGradient(0, sy, 0, sy + wl * 0.85);
+ fg.addColorStop(0, 'rgba(255,255,255,.96)'); fg.addColorStop(0.45, 'rgba(224,242,254,.72)'); fg.addColorStop(1, 'rgba(224,242,254,0)');
+ ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(-L * 0.035, sy); ctx.lineTo(-L * 0.1, sy + wl * 0.82); ctx.lineTo(L * 0.1, sy + wl * 0.82); ctx.lineTo(L * 0.035, sy); ctx.closePath(); ctx.fill();
+
+ const fs = 1.6 + sf * 2.1;
+ for (let i = 0; i < 7; i++) {
+ const ph = ((t * fs * 0.55) + i / 7) % 1, yy = sy + 2 + ph * wl * 0.92, hw = L * (0.045 + ph * 0.17), wb = Math.sin(t * 8 + i * 2.3) * (1.2 + ph * 2.2), a = (1 - ph) * 0.82;
+ ctx.strokeStyle = `rgba(255,255,255,${a.toFixed(2)})`; ctx.lineWidth = Math.max(0.8, 2 * (1 - ph));
+ ctx.beginPath(); ctx.moveTo(-hw + wb, yy); ctx.quadraticCurveTo(wb, yy + 3.2, hw + wb, yy); ctx.stroke();
+ ctx.strokeStyle = `rgba(2,132,199,${(a * 0.45).toFixed(2)})`; ctx.lineWidth = 1;
+ ctx.beginPath(); ctx.moveTo(-hw * 0.8 - wb * 0.5, yy + 2); ctx.quadraticCurveTo(0, yy + 4.5, hw * 0.8 - wb * 0.5, yy + 2); ctx.stroke();
+ }
+ for (let b = 0; b < 12; b++) {
+ const p = ((t * fs * 0.72) + b * 0.137) % 1, yy = sy + 2 + p * wl * 0.94, sp = L * (0.04 + p * 0.18);
+ const hsh = Math.sin(b * 12.9898) * 43758.5453, bx = ((hsh - Math.floor(hsh)) * 2 - 1) * sp, br = Math.max(0.7, (1 - p * 0.6) * (1.1 + (b % 3) * 0.55));
+ ctx.fillStyle = b % 2 ? `rgba(14,165,233,${((1 - p) * 0.42).toFixed(2)})` : `rgba(255,255,255,${((1 - p) * 0.9).toFixed(2)})`;
+ ctx.beginPath(); ctx.arc(bx, yy, br, 0, TAU); ctx.fill();
+ }
+ ctx.restore();
+ }
+
+ function hullPath(L, W, sx = 1, sy = 1) {
+ ctx.beginPath();
+ ctx.moveTo(0, -L * 0.52 * sy);
+ ctx.bezierCurveTo(W * 0.44 * sx, -L * 0.36 * sy, W * 0.52 * sx, -L * 0.2 * sy, W * 0.5 * sx, -L * 0.08 * sy);
+ ctx.lineTo(W * 0.5 * sx, L * 0.28 * sy); ctx.quadraticCurveTo(W * 0.48 * sx, L * 0.44 * sy, W * 0.34 * sx, L * 0.48 * sy);
+ ctx.lineTo(-W * 0.34 * sx, L * 0.48 * sy); ctx.quadraticCurveTo(-W * 0.48 * sx, L * 0.44 * sy, -W * 0.5 * sx, L * 0.28 * sy);
+ ctx.lineTo(-W * 0.5 * sx, -L * 0.08 * sy); ctx.bezierCurveTo(-W * 0.52 * sx, -L * 0.2 * sy, -W * 0.44 * sx, -L * 0.36 * sy, 0, -L * 0.52 * sy);
+ ctx.closePath();
+ }
+
+ function drawShip(x, y, hdg, L, { alpha = 1, ghost = false, guide = false } = {}) {
+ const W = L * 0.255;
+ ctx.save(); ctx.translate(x, y); ctx.rotate(norm(hdg) * D2R); ctx.globalAlpha = alpha;
+ if (guide && !ghost) {
+ ctx.strokeStyle = 'rgba(2,132,199,.52)'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 3]);
+ ctx.beginPath(); ctx.moveTo(0, -L * 0.52); ctx.lineTo(0, -L * 1.22); ctx.stroke(); ctx.setLineDash([]);
+ }
+ if (ghost) {
+ hullPath(L, W); ctx.fillStyle = 'rgba(15,41,66,.12)'; ctx.fill();
+ ctx.strokeStyle = 'rgba(15,41,66,.45)'; ctx.lineWidth = 1.1; ctx.setLineDash([3, 2]); ctx.stroke();
+ ctx.restore(); return;
+ }
+ ctx.save(); ctx.translate(2, 2.5); hullPath(L, W, 1.03, 1.01); ctx.fillStyle = 'rgba(15,23,42,.22)'; ctx.fill(); ctx.restore();
+ hullPath(L, W); ctx.fillStyle = '#0f2942'; ctx.fill(); ctx.strokeStyle = '#081828'; ctx.lineWidth = 1.1; ctx.stroke();
+ hullPath(L, W, 0.84, 0.93); ctx.fillStyle = '#9a3412'; ctx.fill();
+ ctx.beginPath(); ctx.moveTo(0, -L * 0.47);
+ ctx.bezierCurveTo(W * 0.35, -L * 0.35, W * 0.42, -L * 0.24, W * 0.41, -L * 0.22);
+ ctx.lineTo(-W * 0.41, -L * 0.22); ctx.bezierCurveTo(-W * 0.42, -L * 0.24, -W * 0.35, -L * 0.35, 0, -L * 0.47);
+ ctx.closePath(); ctx.fillStyle = '#475569'; ctx.fill();
+ ctx.fillStyle = '#cbd5e1';
+ for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(s * W * 0.13, -L * 0.3, Math.max(0.8, L * 0.018), 0, TAU); ctx.fill(); }
+ const hw = W * 0.62, hh = L * 0.105;
+ for (const hy of [-L * 0.18, -L * 0.055, L * 0.07]) {
+ ctx.fillStyle = '#334155'; ctx.fillRect(-hw * 0.5, hy, hw, hh);
+ ctx.fillStyle = '#64748b'; ctx.fillRect(-hw * 0.5 + 1, hy + 1, hw - 2, hh - 2);
+ ctx.strokeStyle = '#334155'; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(0, hy + 1); ctx.lineTo(0, hy + hh - 1); ctx.stroke();
+ }
+ const sy = L * 0.21, sh = L * 0.17, sw = W * 0.78, ww = W * 1.06, wh = L * 0.048, lr = Math.max(1.1, L * 0.022);
+ ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 0.8; ctx.fillRect(-sw * 0.5, sy, sw, sh); ctx.strokeRect(-sw * 0.5, sy, sw, sh);
+ ctx.fillStyle = '#fff'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 0.7; ctx.fillRect(-ww * 0.5, sy + L * 0.012, ww, wh); ctx.strokeRect(-ww * 0.5, sy + L * 0.012, ww, wh);
+ ctx.fillStyle = '#0f172a'; ctx.fillRect(-sw * 0.44, sy + L * 0.016, sw * 0.88, L * 0.022);
+ ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(-ww * 0.5 + 1, sy + L * 0.032, lr, 0, TAU); ctx.fill();
+ ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.arc(ww * 0.5 - 1, sy + L * 0.032, lr, 0, TAU); ctx.fill();
+ const fw = W * 0.28, fh = L * 0.075, fy = sy + L * 0.08, bw = W * 0.13, bh = L * 0.07;
+ ctx.fillStyle = '#0f2942'; ctx.fillRect(-fw * 0.5, fy, fw, fh);
+ ctx.fillStyle = '#ea580c'; ctx.fillRect(-fw * 0.5, fy + fh * 0.35, fw, fh * 0.3);
+ ctx.fillStyle = '#f97316'; ctx.fillRect(-sw * 0.5 - bw * 0.45, sy + L * 0.085, bw, bh); ctx.fillRect(sw * 0.5 - bw * 0.55, sy + L * 0.085, bw, bh);
+ ctx.fillStyle = '#0284c7'; ctx.beginPath(); ctx.arc(0, sy + L * 0.048, Math.max(1, L * 0.02), 0, TAU); ctx.fill();
+ ctx.restore();
+ }
+
+ function statusLbl(txt, x, y, color, w, h, alpha = 1) {
+ ctx.save(); ctx.globalAlpha = alpha; ctx.font = `700 11px ${FONT}`;
+ const hw = ctx.measureText(txt).width * 0.5, cx = Math.max(hw + 8, Math.min(w - hw - 8, x)), cy = Math.max(14, Math.min(h - 14, y));
+ ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(255,255,255,.94)';
+ ctx.strokeText(txt, cx, cy); ctx.fillStyle = color; ctx.fillText(txt, cx, cy); ctx.restore();
+ }
+
+ function obbOverlap(b1, b2) {
+ const axes = [
+ [Math.cos(b1.a), Math.sin(b1.a)],
+ [-Math.sin(b1.a), Math.cos(b1.a)],
+ [Math.cos(b2.a), Math.sin(b2.a)],
+ [-Math.sin(b2.a), Math.cos(b2.a)]
+ ];
+ const dx = b2.x - b1.x, dy = b2.y - b1.y;
+ for (const [ax, ay] of axes) {
+ const dist = Math.abs(dx * ax + dy * ay);
+ const r1 = b1.hw * Math.abs(Math.cos(b1.a) * ax + Math.sin(b1.a) * ay) +
+ b1.hh * Math.abs(-Math.sin(b1.a) * ax + Math.cos(b1.a) * ay);
+ const r2 = b2.hw * Math.abs(Math.cos(b2.a) * ax + Math.sin(b2.a) * ay) +
+ b2.hh * Math.abs(-Math.sin(b2.a) * ax + Math.cos(b2.a) * ay);
+ if (dist > r1 + r2 + 6) return false;
+ }
+ return true;
+ }
+
+ function ptSegDist(px, py, x1, y1, x2, y2) {
+ const vx = x2 - x1, vy = y2 - y1, l2 = vx * vx + vy * vy;
+ if (l2 < 1e-4) return Math.hypot(px - x1, py - y1);
+ const t = Math.max(0, Math.min(1, ((px - x1) * vx + (py - y1) * vy) / l2));
+ return Math.hypot(px - (x1 + t * vx), py - (y1 + t * vy));
+ }
+
+ function vecLbl(txt, p1, p2, cen, { color, w, h, off = 14, fb = 1, fs = 10, alpha = 1, segs = [], ownSeg = null, ring = null }) {
+ const dx = p2.x - p1.x, dy = p2.y - p1.y, len = Math.hypot(dx, dy);
+ if (len < 2) return;
+ let a = Math.atan2(dy, dx);
+ if (a > Math.PI * 0.5 - 1e-4) a -= Math.PI;
+ else if (a < -Math.PI * 0.5 - 1e-4) a += Math.PI;
+
+ const ux = dx / len, uy = dy / len;
+ let nx = -uy, ny = ux;
+ const mx = (p1.x + p2.x) * 0.5, my = (p1.y + p2.y) * 0.5;
+ const dot = nx * (mx - cen.x) + ny * (my - cen.y);
+ if (Math.abs(dot) < 1e-2) { nx *= fb; ny *= fb; }
+ else if (dot < 0) { nx = -nx; ny = -ny; }
+
+ const zoomComp = view.zoom > 1.01 ? 1 / Math.pow(view.zoom, 0.25) : 1;
+ const baseFs = (len < 42 ? Math.max(8, fs - 1.5) : len < 68 ? Math.max(8.8, fs - 0.8) : fs) * zoomComp;
+ const effFs = Math.max(8, Math.min(11.5, baseFs));
+ ctx.save();
+ ctx.globalAlpha = alpha;
+ ctx.font = `700 ${effFs.toFixed(1)}px ${FONT}`;
+
+ const tw = ctx.measureText(txt).width, th = effFs + 4;
+ const ca = Math.abs(Math.cos(a)), sa = Math.abs(Math.sin(a));
+ const bw = tw * 0.5 * ca + th * 0.5 * sa, bh = tw * 0.5 * sa + th * 0.5 * ca;
+ const isDefaultView = ctx !== mainCtx || (view.zoom <= 1.01 && Math.hypot(view.panX, view.panY) <= 1);
+ const minDist = Math.max(12, off * 0.72);
+
+ const candidates = [
+ [1, off, 0], [1, off + 13, 0], [1, off, 18], [1, off, -18],
+ [1, off + 15, 22], [1, off + 15, -22], [-1, off + 4, 0],
+ [-1, off + 16, 16], [-1, off + 16, -16], [1, off + 26, 0],
+ [1, off + 26, 26], [1, off + 26, -26]
+ ];
+
+ let best = null, bestScore = Infinity;
+
+ for (const [side, dist, shift] of candidates) {
+ let tx = mx + nx * side * dist + ux * shift;
+ let ty = my + ny * side * dist + uy * shift;
+ if (isDefaultView) {
+ tx = Math.max(bw + 4, Math.min(w - bw - 4, tx));
+ ty = Math.max(bh + 4, Math.min(h - bh - 4, ty));
+ }
+
+ const box = { x: tx, y: ty, hw: tw * 0.5 + 4, hh: th * 0.5 + 3, a };
+ let score = (side === 1 ? 0 : 18) + Math.abs(dist - off) * 0.55 + Math.abs(shift) * 0.25;
+
+ if (ring) {
+ const tipReach = Math.hypot(tx - ring.cx, ty - ring.cy) + tw * 0.4;
+ const limitR = ring.R - 10;
+ if (tipReach > limitR) score += (tipReach - limitR) * 35;
+ }
+ if (ownSeg) {
+ const dOwn = ptSegDist(tx, ty, ownSeg[0].x, ownSeg[0].y, ownSeg[1].x, ownSeg[1].y);
+ if (dOwn < minDist) score += (minDist - dOwn) * 65;
+ }
+ for (const prev of placedBoxes) {
+ if (obbOverlap(box, prev)) score += 2500;
+ }
+ for (const sg of segs) {
+ const dMid = ptSegDist(tx, ty, sg[0].x, sg[0].y, sg[1].x, sg[1].y);
+ const dTip1 = ptSegDist(tx - Math.cos(a) * tw * 0.38, ty - Math.sin(a) * tw * 0.38, sg[0].x, sg[0].y, sg[1].x, sg[1].y);
+ const dTip2 = ptSegDist(tx + Math.cos(a) * tw * 0.38, ty + Math.sin(a) * tw * 0.38, sg[0].x, sg[0].y, sg[1].x, sg[1].y);
+ const minD = Math.min(dMid, dTip1, dTip2);
+ if (minD < th * 0.8) score += (th * 0.8 - minD) * 60;
+ }
+
+ if (score < bestScore) {
+ bestScore = score;
+ best = { tx, ty, box };
+ if (score < 1) break;
+ }
+ }
+
+ placedBoxes.push(best.box);
+
+ ctx.translate(best.tx, best.ty);
+ ctx.rotate(a);
+ rr(ctx, -tw * 0.5 - 3, -th * 0.5, tw + 6, th, 3.5, 'rgba(255,255,255,.86)', null);
+ ctx.textAlign = 'center';
+ ctx.textBaseline = 'middle';
+ ctx.fillStyle = color;
+ ctx.fillText(txt, 0, 0.5);
+ ctx.restore();
+ }
+
+ function geom(w, h, r) {
+ const cx = w * 0.5, cy = h * 0.5 + 1;
+ const padOut = Math.min(w, h) >= 420 ? 19 : 15;
+ const R = Math.max(72, Math.min(w, h) * 0.5 - padOut);
+ const pts = [{ x:0, y:0 }, r.currentVec];
+ if (r.possible) pts.push(r.groundVec);
+ else for (const [ox, oy] of [[r.stw,0],[-r.stw,0],[0,r.stw],[0,-r.stw]]) pts.push({ x: r.currentVec.x + ox, y: r.currentVec.y + oy });
+ const maxD = pts.reduce((m, p) => Math.max(m, Math.hypot(p.x, p.y)), 0);
+ const maxKn = Math.max(5, Math.ceil((maxD * 1.26) * 0.5) * 2), scale = R / maxKn;
+ return { cx, cy, R, maxKn, scale, px: (v) => ({ x: cx + v.x * scale, y: cy - v.y * scale }) };
+ }
+
+ function renderDraw(w, h, r) {
+ placedBoxes = [];
+ const tStr = T();
+ const { cx, cy, R, maxKn, scale, px } = geom(w, h, r), fs = w >= 600 ? 10.5 : 9.4, s = draw.step, t = ease(draw.progress);
+ const ring = { cx, cy, R };
+ drawStaticBase(w, h, cx, cy, R, maxKn, s === 1);
+ const O = { x:cx, y:cy }, P = px(r.currentVec), B = r.possible ? px(r.groundVec) : P;
+ const tDir = polar(1, r.targetCog), tEnd = { x: cx + tDir.x * R, y: cy - tDir.y * R };
+ const sDir = polar(1, r.set), sEnd = { x: cx + sDir.x * R, y: cy - sDir.y * R };
+ const cen = { x: (O.x + P.x + B.x) / 3, y: (O.y + P.y + B.y) / 3 };
+ drawPt(O, '', '#0f2942', s === 1);
+
+ if (s >= 2) {
+ const p = s === 2 ? t : 1, ce = lerp(O, tEnd, p), a2 = s === 2;
+ ctx.save();
+ if (a2) { ctx.strokeStyle = 'rgba(5,150,105,.2)'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(O.x, O.y); ctx.lineTo(ce.x, ce.y); ctx.stroke(); }
+ ctx.strokeStyle = '#059669'; ctx.globalAlpha = a2 ? 0.92 : 0.45; ctx.lineWidth = a2 ? 2.4 : 1.5; ctx.setLineDash([7, 6]);
+ ctx.beginPath(); ctx.moveTo(O.x, O.y); ctx.lineTo(ce.x, ce.y); ctx.stroke(); ctx.restore();
+ if (p > 0.85) { ctx.fillStyle = '#059669'; ctx.beginPath(); ctx.arc(tEnd.x, tEnd.y, 4, 0, TAU); ctx.fill(); }
+ if (a2 && p > 0.02) drawRuler(O, tEnd, p, '#059669', scale);
+ if (a2 && p > 0.35) vecLbl(tStr.cvTrackLbl(fDeg(r.targetCog)), O, ce, { x: cx - tDir.y * 40, y: cy - tDir.x * 40 }, { color:'#047857', w, h, fb:-1, fs, alpha:0.95, ownSeg:[O, ce], ring });
+ }
+
+ if (s >= 3 && (state.setEntered || r.set > 1e-6 || r.rate > 1e-6 || s === 3)) {
+ const p = s === 3 ? t : 1, ce = lerp(O, sEnd, p), a3 = s === 3;
+ drawDottedRay(O, ce, '#ea580c', a3 ? 2.6 : 1.5, a3 ? 0.95 : 0.34, a3);
+ if (p > 0.85) { ctx.save(); ctx.fillStyle = '#ea580c'; ctx.globalAlpha = a3 ? 1 : 0.45; ctx.beginPath(); ctx.arc(sEnd.x, sEnd.y, 3.8, 0, TAU); ctx.fill(); ctx.restore(); }
+ if (a3 && p > 0.02) drawRuler(O, sEnd, p, '#ea580c', scale);
+ if (a3 && p > 0.35) vecLbl(tStr.cvSetLbl(fDeg(r.set)), O, ce, { x: cx - sDir.y * 40, y: cy - sDir.x * 40 }, { color:'#c2410c', w, h, fb:1, fs, alpha:0.96, ownSeg:[O, ce], segs:[[O, tEnd]], ring });
+ }
+
+ if (s >= 4) {
+ const p = s === 4 ? t : 1, a4 = s === 4;
+ if (r.rate > 1e-6) {
+ const rrCur = r.rate * scale;
+ const baseAng = Math.atan2(P.y - O.y, P.x - O.x);
+ const sweep = 0.64;
+ const sa = baseAng - sweep * 0.5;
+
+ if (a4) {
+ // Faz 1 (0 -> 0.58): Sadece pergel gerekli yarıçaptaki (Rate) kesim yayını çizer
+ const compP = Math.min(1, p / 0.58);
+ const ea = sa + sweep * compP;
+
+ ctx.save();
+ ctx.strokeStyle = '#ea580c';
+ ctx.globalAlpha = 0.16;
+ ctx.lineWidth = 1.1;
+ ctx.setLineDash([4, 4]);
+ ctx.beginPath();
+ ctx.arc(O.x, O.y, rrCur, 0, TAU);
+ ctx.stroke();
+ ctx.setLineDash([]);
+
+ ctx.strokeStyle = 'rgba(234,88,12,.22)';
+ ctx.lineWidth = 7;
+ ctx.beginPath();
+ ctx.arc(O.x, O.y, rrCur, sa, ea);
+ ctx.stroke();
+
+ ctx.strokeStyle = '#ea580c';
+ ctx.globalAlpha = 0.95;
+ ctx.lineWidth = 2.3;
+ ctx.beginPath();
+ ctx.arc(O.x, O.y, rrCur, sa, ea);
+ ctx.stroke();
+ ctx.restore();
+
+ if (p < 0.62) {
+ drawCompass(O, { x: O.x + Math.cos(ea) * rrCur, y: O.y + Math.sin(ea) * rrCur }, '#ea580c', `R = ${r.rate.toFixed(1)} kn`);
+ }
+
+ // Faz 2 (0.62 -> 1.0): Pergel kalktıktan sonra P noktası ve akıntı hız vektörü (O -> P) gelir
+ if (p >= 0.62) {
+ const vecP = Math.min(1, (p - 0.62) / 0.38);
+ const cp = lerp(O, P, vecP);
+ drawVector(O, cp, { color:'#ea580c', width: 3.5, hi: true, chev: vecP > 0.5 ? 3 : 0 });
+ }
+ } else {
+ // Sonraki adımlarda tamamlanmış akıntı vektörü ve kesim yayı izi kalır
+ ctx.save();
+ ctx.strokeStyle = '#ea580c';
+ ctx.globalAlpha = 0.32;
+ ctx.lineWidth = 1.3;
+ ctx.beginPath();
+ ctx.arc(O.x, O.y, rrCur, sa, sa + sweep);
+ ctx.stroke();
+ ctx.restore();
+ drawVector(O, P, { color:'#ea580c', width: 2.5, hi: false, chev: 3 });
+ }
+
+ if (!a4 || p > 0.78) {
+ const otherSegs = r.possible ? [[P, B], [O, B]] : [[O, tEnd]];
+ vecLbl(tStr.cvCurLbl(r.rate.toFixed(1), fDeg(r.set)), O, P, cen, { color:'#c2410c', w, h, off:14, fs, ownSeg:[O, P], segs:otherSegs, ring });
+ }
+ }
+ if (!a4 || p >= 0.62 || r.rate <= 1e-6) drawPt(P, 'P', '#ea580c', a4);
+ }
+
+ if (s >= 5 && r.stw > 1e-6) {
+ const p = s === 5 ? t : 1, a5 = s === 5, sr = r.stw * scale;
+ if (a5) {
+ let ca;
+ if (r.possible) ca = Math.atan2(B.y - P.y, B.x - P.x);
+ else {
+ const tr = (r.targetCog - 90) * D2R, ux = Math.cos(tr), uy = Math.sin(tr), pr = Math.max(0, (P.x - O.x) * ux + (P.y - O.y) * uy);
+ ca = Math.atan2(O.y + pr * uy - P.y, O.x + pr * ux - P.x);
+ }
+ const sp = r.possible ? 1.15 : Math.PI * 1.6, sa = ca - sp * 0.5, ea = sa + sp * p, col = r.possible ? '#0284c7' : '#dc2626';
+ ctx.save();
+ ctx.strokeStyle = col; ctx.globalAlpha = 0.16; ctx.lineWidth = 1.1; ctx.setLineDash([4, 4]);
+ ctx.beginPath(); ctx.arc(P.x, P.y, sr, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+ ctx.strokeStyle = r.possible ? 'rgba(2,132,199,.22)' : 'rgba(220,38,38,.22)'; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(P.x, P.y, sr, sa, ea); ctx.stroke();
+ ctx.strokeStyle = col; ctx.globalAlpha = 0.95; ctx.lineWidth = 2.4;
+ ctx.beginPath(); ctx.arc(P.x, P.y, sr, sa, ea); ctx.stroke(); ctx.restore();
+ drawCompass(P, { x: P.x + Math.cos(ea) * sr, y: P.y + Math.sin(ea) * sr }, col, `R = ${r.stw.toFixed(1)} kn`);
+ if (!r.possible && p > 0.6) statusLbl(r.fail === 'negative_sog' ? tStr.cvArcErrNeg : tStr.cvArcErrMiss, cx, cy + R - 18, '#dc2626', w, h);
+ }
+ if (r.possible && (s > 5 || p >= 0.5)) drawPt(B, 'B', '#059669', a5);
+ }
+
+ if (s >= 6 && r.possible && r.stw > 1e-6) {
+ const p = s === 6 ? t : 1, cb = lerp(P, B, p), a6 = s === 6;
+ drawVector(P, cb, { color:'#0284c7', width: a6 ? 3.4 : 2.6, hi:a6, chev: p > 0.5 ? 1 : 0 });
+ if (a6 && p > 0.02) drawRuler(P, B, p, '#0284c7', scale);
+ if (p > 0.45) vecLbl(tStr.cvCtsLbl(fDeg(r.cts), r.stw.toFixed(1)), P, B, cen, { color:'#0369a1', w, h, off:14, fs, ownSeg:[P, B], segs:[[O, P], [O, B]], ring });
+ }
+
+ if (s >= 7 && r.possible && r.sog > 1e-6) {
+ const ce = lerp(O, B, t);
+ drawVector(O, ce, { color:'#059669', width:3.8, hi:true, chev: t > 0.5 ? 2 : 0 });
+ if (t > 0.02 && t < 0.99) drawRuler(O, B, t, '#059669', scale);
+ if (t > 0.6) drawTicks(O, ce);
+ drawPt(O, '', '#0f2942', false); drawPt(B, 'B', '#059669', true);
+ if (s === 7 && draw.progress >= 0.99) {
+ const sL = Math.max(24, Math.min(40, R * 0.165));
+ const sp = sim.progress, sx = O.x + (B.x - O.x) * sp, sy = O.y + (B.y - O.y) * sp, hdg = r.cts ?? r.targetCog;
+ if (sp > 0.01) {
+ ctx.save(); ctx.strokeStyle = 'rgba(5,150,105,.32)'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+ ctx.beginPath(); ctx.moveTo(O.x, O.y); ctx.lineTo(sx, sy); ctx.stroke(); ctx.restore();
+ }
+ if (sim.ghost && sp > 0.03) drawShip(O.x, O.y, hdg, sL, { ghost:true, alpha:0.72 });
+ drawWake(sx, sy, hdg, r.stw, sL, sim.time, 0.95);
+ drawShip(sx, sy, hdg, sL, { guide:true });
+ }
+ if (t > 0.6) vecLbl(tStr.cvSogShort(r.sog.toFixed(2), fDeg(r.targetCog)), O, B, cen, { color:'#047857', w, h, off:15, fb:-1, fs, ownSeg:[O, B], segs:[[O, P], [P, B]], ring });
+ }
+ }
+
+ function renderLive(w, h, r) {
+ placedBoxes = [];
+ const tStr = T();
+ const { cx, cy, R, maxKn, scale, px } = geom(w, h, r), sL = Math.max(24, Math.min(40, R * 0.165)), fs = w >= 600 ? 10.5 : 9.4;
+ const ring = { cx, cy, R };
+ drawStaticBase(w, h, cx, cy, R, maxKn, false);
+ drawAmbientFlow(cx, cy, R, r.rate, r.set, sim.time);
+
+ const O = { x:cx, y:cy }, tDir = polar(1, r.targetCog);
+ ctx.save();
+ ctx.strokeStyle = '#059669'; ctx.globalAlpha = 0.36; ctx.lineWidth = 1.5; ctx.setLineDash([6, 6]);
+ ctx.beginPath(); ctx.moveTo(O.x, O.y); ctx.lineTo(cx + tDir.x * R, cy - tDir.y * R); ctx.stroke();
+ if (r.stw > 0) {
+ const P0 = px(r.currentVec);
+ ctx.strokeStyle = '#0284c7'; ctx.globalAlpha = r.possible ? 0.14 : 0.34; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]);
+ ctx.beginPath(); ctx.arc(P0.x, P0.y, r.stw * scale, 0, TAU); ctx.stroke();
+ }
+ ctx.restore();
+
+ if (r.stw < 1e-6 && r.rate < 1e-6) {
+ drawShip(O.x, O.y, r.targetCog, sL, { alpha:0.95, guide:true });
+ statusLbl(tStr.cvZeroPrompt, cx, cy + sL * 0.85, '#475569', w, h, 0.95);
+ return;
+ }
+
+ const P = px(r.currentVec), B = r.possible ? px(r.groundVec) : P, cen = { x:(O.x+P.x+B.x)/3, y:(O.y+P.y+B.y)/3 };
+ drawVector(O, P, { color:'#ea580c', width:2.5, chev:3 });
+
+ if (r.possible) {
+ drawVector(P, B, { color:'#0284c7', width:2.6, chev:1 });
+ drawVector(O, B, { color:'#059669', width:2.9, chev:2 });
+ drawTicks(O, B);
+ drawPt(O, '', '#0f2942', false);
+
+ const t = r.sog > 1e-6 ? sim.progress : 0, sx = O.x + (B.x - O.x) * t, sy = O.y + (B.y - O.y) * t, hdg = r.cts ?? r.targetCog;
+ if (t > 0.01 && r.sog > 1e-6) {
+ ctx.save(); ctx.strokeStyle = 'rgba(5,150,105,.32)'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+ ctx.beginPath(); ctx.moveTo(O.x, O.y); ctx.lineTo(sx, sy); ctx.stroke(); ctx.restore();
+ }
+ if (sim.ghost && t > 0.03) drawShip(O.x, O.y, hdg, sL, { ghost:true, alpha:0.72 });
+ drawWake(sx, sy, hdg, r.stw, sL, sim.time, 0.95);
+ drawShip(sx, sy, hdg, sL, { guide:true });
+
+ if (r.sog > 0.01) vecLbl(tStr.cvSogLive(fDeg(r.targetCog), r.sog.toFixed(1)), O, B, cen, { color:'#047857', w, h, off:15, fb:-1, fs, ownSeg:[O, B], segs:[[O, P], [P, B]], ring });
+ if (r.stw > 0.01) vecLbl(tStr.cvCtsLbl(fDeg(r.cts), r.stw.toFixed(1)), P, B, cen, { color:'#0369a1', w, h, off:14, fs, ownSeg:[P, B], segs:[[O, P], [O, B]], ring });
+ if (r.rate > 0.01) vecLbl(tStr.cvCurLbl(r.rate.toFixed(1), fDeg(r.set)), O, P, cen, { color:'#c2410c', w, h, off:14, fs, ownSeg:[O, P], segs:[[P, B], [O, B]], ring });
+ } else {
+ drawWake(O.x, O.y, r.targetCog, r.stw, sL, sim.time, 0.65);
+ drawShip(O.x, O.y, r.targetCog, sL, { alpha:0.85 });
+ if (r.rate > 0.01) vecLbl(tStr.cvCurLbl(r.rate.toFixed(1), fDeg(r.set)), O, P, { x:cx, y:cy+40 }, { color:'#c2410c', w, h, fs, ownSeg:[O, P], ring });
+ statusLbl(tStr.cvLiveErr, cx, cy + R - 18, '#dc2626', w, h);
+ }
+ }
+
+ function render(r) {
+ ctx = mainCtx;
+ const applyCam = ctx === mainCtx && view.zoom > 1.001;
+ if (applyCam) {
+ mainCtx.save();
+ const cx = size.w * 0.5, cy = size.h * 0.5;
+ mainCtx.translate(cx + view.panX, cy + view.panY);
+ mainCtx.scale(view.zoom, view.zoom);
+ mainCtx.translate(-cx, -cy);
+ }
+ state.stageMode === 'draw' ? renderDraw(size.w, size.h, r) : renderLive(size.w, size.h, r);
+ if (applyCam) mainCtx.restore();
+ }
+
+ function measure() {
+ const rc = el.triangleCanvas.parentElement.getBoundingClientRect();
+ const dpr = Math.min(window.devicePixelRatio || 1, 2), w = Math.max(200, Math.floor(rc.width)), h = Math.max(160, Math.floor(rc.height));
+ const tw = Math.floor(w * dpr), th = Math.floor(h * dpr);
+ if (el.triangleCanvas.width !== tw || el.triangleCanvas.height !== th) { el.triangleCanvas.width = tw; el.triangleCanvas.height = th; }
+ mainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+ size = { w, h, dpr };
+ clampPan();
+ }
+
+ function exportPng() {
+ const t = T(), r = latest || calc(), { inp, out } = summaryRows(r, false), W = 1600, H = 1020;
+ const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+ const oc = cv.getContext('2d');
+ const txt = (s, x, y, f, c, al = 'left', bl = 'top') => { oc.font = f; oc.fillStyle = c; oc.textAlign = al; oc.textBaseline = bl; oc.fillText(s, x, y); };
+
+ const bg = oc.createLinearGradient(0, 0, 0, 320); bg.addColorStop(0, '#e8f0f8'); bg.addColorStop(1, '#f1f5f9');
+ oc.fillStyle = bg; oc.fillRect(0, 0, W, H);
+
+ const pX = 40, hY = 30;
+ rr(oc, pX, hY, 48, 48, 12, '#0f2942');
+ oc.strokeStyle = '#fff'; oc.lineWidth = 2.2; oc.beginPath(); oc.arc(pX + 24, hY + 24, 13, 0, TAU); oc.stroke();
+ oc.beginPath(); oc.moveTo(pX + 30, hY + 18); oc.lineTo(pX + 26, hY + 26); oc.lineTo(pX + 18, hY + 30); oc.lineTo(pX + 22, hY + 22); oc.closePath(); oc.stroke();
+ txt(t.pngTitle, pX + 62, hY + 2, `800 24px ${FONT}`, '#0f2942');
+ txt(t.pngSub, pX + 62, hY + 31, `500 14px ${FONT}`, '#64748b');
+
+ const locale = state.lang === 'tr' ? 'tr-TR' : 'en-GB';
+ const dtS = new Date().toLocaleString(locale, { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
+ oc.font = `600 13px ${FONT}`; const dW = oc.measureText(dtS).width + 26;
+ rr(oc, W - pX - dW, hY + 9, dW, 30, 15, '#fff', '#cbd5e1');
+ txt(dtS, W - pX - dW * 0.5, hY + 24, `600 13px ${FONT}`, '#475569', 'center', 'middle');
+
+ const cY = 102, cH = 842, lW = 668, rX = pX + lW + 24, rW = W - pX * 2 - lW - 24;
+ for (const [x, cw] of [[pX, lW], [rX, rW]]) {
+ oc.save(); oc.shadowColor = 'rgba(15,41,66,.1)'; oc.shadowBlur = 24; oc.shadowOffsetY = 8;
+ rr(oc, x, cY, cw, cH, 16, '#fff', '#e2e8f0', 1.5); oc.restore();
+ oc.strokeStyle = '#e2e8f0'; oc.lineWidth = 1.2; oc.beginPath(); oc.moveTo(x, cY + 58); oc.lineTo(x + cw, cY + 58); oc.stroke();
+ }
+
+ txt(t.pngSummaryHead, pX + 24, cY + 30, `700 18px ${FONT}`, '#0f2942', 'left', 'middle');
+ const stS = r.possible ? t.pngOk : t.pngFail;
+ oc.font = `700 12.5px ${FONT}`; const bW = oc.measureText(stS).width + 22;
+ rr(oc, pX + lW - 24 - bW, cY + 17, bW, 26, 13, r.possible ? '#d1fae5' : '#fee2e2');
+ txt(stS, pX + lW - 24 - bW * 0.5, cY + 30, `700 12.5px ${FONT}`, r.possible ? '#059669' : '#dc2626', 'center', 'middle');
+
+ let y = cY + 78; const iX = pX + 24, iW = lW - 48;
+ const msg = r.error || r.warning;
+ if (msg) {
+ oc.font = `600 13px ${FONT}`;
+ const lines = []; let ln = '';
+ for (const wd of msg.split(/\s+/)) { const ts = ln ? `${ln} ${wd}` : wd; if (oc.measureText(ts).width > iW - 34 && ln) { lines.push(ln); ln = wd; } else ln = ts; }
+ if (ln) lines.push(ln);
+ const bH = Math.max(40, lines.length * 18 + 18), er = !!r.error;
+ rr(oc, iX, y, iW, bH, 10, er ? '#fee2e2' : '#fef3c7', er ? '#fecaca' : '#fde68a');
+ lines.forEach((l, i) => txt(l, iX + 14, y + 10 + i * 18, `600 13px ${FONT}`, er ? '#dc2626' : '#b45309'));
+ y += bH + 16;
+ }
+
+ const kW = (iW - 14) * 0.5;
+ for (const k of [
+ { x:iX, bg:'#f0f9ff', bd:'#7dd3fc', c:'#0284c7', l:t.pngKpiCts, v: r.possible ? fDeg(r.cts) : t.pngImpossible, s: r.possible ? `${dirStr(r.cts)} — ${sideStr(r.crab)}` : t.kpiIncStw },
+ { x:iX+kW+14, bg:'#ecfdf5', bd:'#6ee7b7', c:'#059669', l:t.pngKpiSog, v: r.possible ? fKn(r.sog) : '—', s: r.possible ? t.pngKpiSogSub((r.sog * r.durHr).toFixed(2), Math.round(r.durMin)) : t.pngKpiSogFail }
+ ]) {
+ rr(oc, k.x, y, kW, 112, 12, k.bg, k.bd, 1.6);
+ txt(k.l, k.x + 16, y + 14, `700 12px ${FONT}`, '#64748b');
+ txt(k.v, k.x + 16, y + 36, `800 32px ${FONT}`, k.c);
+ txt(k.s, k.x + 16, y + 80, `600 13px ${FONT}`, '#475569');
+ }
+ y += 138;
+
+ for (const [title, rows] of [[t.pngSecIn, inp], [t.pngSecOut, out]]) {
+ txt(title, iX, y, `700 12.5px ${FONT}`, '#64748b'); y += 24;
+ rows.forEach(([k, v], i) => {
+ if (i % 2 === 0) rr(oc, iX - 6, y - 4, iW + 12, 36, 6, '#f8fafc');
+ txt(k, iX + 4, y + 15, `500 14.5px ${FONT}`, '#64748b', 'left', 'middle');
+ txt(v, iX + iW - 4, y + 15, `700 14.5px ${FONT}`, '#0f172a', 'right', 'middle');
+ if (i < rows.length - 1) { oc.strokeStyle = '#e2e8f0'; oc.lineWidth = 1; oc.beginPath(); oc.moveTo(iX, y + 34); oc.lineTo(iX + iW, y + 34); oc.stroke(); }
+ y += 38;
+ });
+ y += 18;
+ }
+
+ txt(t.pngDiagHead, rX + 24, cY + 30, `700 18px ${FONT}`, '#0f2942', 'left', 'middle');
+ const pS = state.stageMode === 'draw' ? t.pngStep(draw.step) : t.pngProg(Math.round(sim.progress * 100));
+ oc.font = `700 12.5px ${FONT}`; const pW = oc.measureText(pS).width + 22;
+ rr(oc, rX + rW - 24 - pW, cY + 17, pW, 26, 13, '#e2e8f0');
+ txt(pS, rX + rW - 24 - pW * 0.5, cY + 30, `700 12.5px ${FONT}`, '#0f2942', 'center', 'middle');
+
+ const dS = 694, dX = rX + Math.floor((rW - dS) * 0.5), dY = cY + 76;
+ oc.save(); rr(oc, dX, dY, dS, dS, 12, '#f8fafc'); oc.clip(); oc.translate(dX, dY);
+ try { ctx = oc; state.stageMode === 'draw' ? renderDraw(dS, dS, r) : renderLive(dS, dS, r); } finally { ctx = mainCtx; }
+ oc.restore(); rr(oc, dX, dY, dS, dS, 12, null, '#e2e8f0', 1.4);
+
+ const lY = dY + dS + 38; let lx = rX + 26;
+ for (const [c, lb] of [['#0284c7', t.pngLegCts], ['#ea580c', t.pngLegCur], ['#059669', t.pngLegTrack]]) {
+ rr(oc, lx, lY - 2.5, 22, 5, 2.5, c);
+ txt(lb, lx + 30, lY, `600 13.5px ${FONT}`, '#0f172a', 'left', 'middle');
+ lx += 54 + oc.measureText(lb).width;
+ }
+ txt(t.legendNorth, rX + rW - 26, lY, `500 13px ${FONT}`, '#64748b', 'right', 'middle');
+
+ const fY = H - 44;
+ oc.strokeStyle = '#cbd5e1'; oc.lineWidth = 1.2; oc.beginPath(); oc.moveTo(pX, fY - 18); oc.lineTo(W - pX, fY - 18); oc.stroke();
+ txt(`✦ ${t.gemCredit}`, pX, fY + 4, `700 14px ${FONT}`, '#0f2942', 'left', 'middle');
+
+ savePng(cv, t.pngFile);
+ }
+
+ function tick(ts) {
+ rafId = 0;
+ if (!needsLoop()) return;
+ if (!sim.lastTs) sim.lastTs = ts;
+ const dt = Math.min(0.05, Math.max(0.001, (ts - sim.lastTs) * 0.001));
+ sim.lastTs = ts;
+ const r = latest || calc();
+
+ if (state.stageMode === 'draw') {
+ if (draw.playing) {
+ const seq = clampStep(r), idx = seq.indexOf(draw.step);
+ if (draw.progress < 1) {
+ const stepDur = draw.step === 1 ? 0.75 : (draw.step === 4 && r.rate > 1e-6) ? 1.55 : draw.dur;
+ draw.progress = Math.min(1, draw.progress + dt / stepDur);
+ if (draw.progress >= 1) {
+ if (draw.pauseEnd || (draw.stopAt !== null && draw.step >= draw.stopAt) || idx >= seq.length - 1) {
+ Object.assign(draw, { playing:false, pauseEnd:false, stopAt:null, hold:0 });
+ if (draw.step === 7 && r.possible && r.sog > 1e-6) Object.assign(sim, { progress:0, hold:0.45, endHold:0 });
+ } else draw.hold = 0.55;
+ }
+ syncDrawUI(r); render(r);
+ } else if (idx < seq.length - 1) {
+ if ((draw.hold -= dt) <= 0) { draw.step = seq[idx + 1]; draw.progress = 0; syncDrawUI(r); render(r); }
+ } else {
+ draw.playing = false;
+ if (draw.step === 7 && r.possible && r.sog > 1e-6) Object.assign(sim, { progress:0, hold:0.45, endHold:0 });
+ syncDrawUI(r);
+ }
+ } else if (drawShipActive(r)) {
+ sim.time += dt;
+ if (sim.hold > 0) sim.hold -= dt;
+ else if (sim.endHold > 0) { if ((sim.endHold -= dt) <= 0) { sim.progress = 0; sim.hold = 0.65; } }
+ else if ((sim.progress += dt / 6.5) >= 1) { sim.progress = 1; sim.endHold = 1.1; }
+ render(r);
+ }
+ } else {
+ sim.time += dt;
+ if (sim.playing && r.possible && r.sog > 1e-6) {
+ if (sim.hold > 0) sim.hold -= dt;
+ else if (sim.endHold > 0) { if ((sim.endHold -= dt) <= 0) { sim.progress = 0; sim.hold = 0.65; } }
+ else if ((sim.progress += dt / 6.5) >= 1) { sim.progress = 1; sim.endHold = 1.1; }
+ syncSimUI();
+ }
+ render(r);
+ }
+
+ if (needsLoop()) rafId = requestAnimationFrame(tick);
+ }
+
+ function updateAll() {
+ const t = T(), r = latest = calc();
+ el.hintStw.textContent = `${r.stw.toFixed(1)} kn`;
+ el.hintRate.textContent = `${r.rate.toFixed(1)} kn`;
+ el.hintSet.textContent = `${fDeg(r.set)} (${dirStr(r.set)})`;
+ el.hintTargetCog.textContent = `${fDeg(r.targetCog)} (${dirStr(r.targetCog)})`;
+ el.hintDuration.textContent = `${Math.round(r.durMin)} ${t.unitMin}`;
+
+ el.statusAlert.innerHTML = r.error ? `<div class="alert alert-danger"><span>&#9888;</span><div>${r.error}</div></div>`
+ : r.warning ? `<div class="alert alert-warn"><span>&#8505;</span><div>${r.warning}</div></div>` : '';
+ el.miniVal1.textContent = r.possible ? `${r.stw.toFixed(1)} kn / ${fDeg(r.cts)}` : '—';
+ el.miniVal2.textContent = `${r.rate.toFixed(1)} kn / ${fDeg(r.set)}`;
+ el.miniVal3.textContent = r.possible ? `${r.sog.toFixed(2)} kn / ${fDeg(r.targetCog)}` : t.noRouteShort;
+ el.summaryKpis.innerHTML = `<div class="kpi-card vs"><div class="kpi-label">${t.kpiCts}</div><div class="kpi-value">${r.possible ? fDeg(r.cts) : t.kpiNone}</div><div class="kpi-sub">${r.possible ? `${dirStr(r.cts)} · ${Math.abs(r.crab).toFixed(1)}°` : t.kpiIncStw}</div></div><div class="kpi-card ok"><div class="kpi-label">${t.kpiSog}</div><div class="kpi-value">${r.possible ? fKn(r.sog) : '—'}</div><div class="kpi-sub">${r.possible ? `${(r.sog * r.durHr).toFixed(1)} NM` : t.kpiFailed}</div></div>`;
+ el.summaryOutputs.innerHTML = summaryRows(r, true).out.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
+
+ syncDrawUI(r); render(r); ensureLoop();
+ }
+
+ function focusInputStep(key, anim) {
+ if (state.stageMode !== 'draw') return;
+ const r = calc(), seq = getSeq(r);
+ let tStep = 1, stop = null;
+ if (key === 'targetCog') tStep = stop = 2;
+ else if (key === 'set') tStep = stop = 3;
+ else if (key === 'rate') tStep = stop = 4;
+ else if (key === 'stw') { tStep = r.stw < 1e-9 ? 7 : 5; stop = r.stw < 1e-9 ? 7 : r.possible ? 7 : 5; }
+ if (!seq.includes(tStep)) tStep = seq[seq.length - 1];
+ Object.assign(draw, anim ? { step:tStep, progress:0, playing:true, pauseEnd:false, stopAt:stop, hold:0.25 } : { step:tStep, progress:1, playing:false, pauseEnd:false, stopAt:null });
+ }
+
+ function bindPair(ni, ri, key, ang) {
+ const apply = (raw, fromRange, anim) => {
+ const v = parseNum(raw);
+ state[key] = Number.isFinite(v) ? (ang ? norm(v) : Math.max(0, v)) : 0;
+ if (fromRange) ni.value = state[key]; else ri.value = ang ? state[key] : Math.min(+ri.max, state[key]);
+ if (key === 'set') state.setEntered = true;
+ focusInputStep(key, anim); updateAll();
+ };
+ ni.addEventListener('input', () => apply(ni.value, false, true));
+ ri.addEventListener('input', () => apply(ri.value, true, false));
+ ri.addEventListener('change', () => { if (key === 'set') state.setEntered = true; focusInputStep(key, true); updateAll(); });
+ }
+
+ bindPair(el.inputStw, el.rangeStw, 'stw', false);
+ bindPair(el.inputRate, el.rangeRate, 'rate', false);
+ bindPair(el.inputSet, el.rangeSet, 'set', true);
+ bindPair(el.inputTargetCog, el.rangeTargetCog, 'targetCog', true);
+ el.inputDuration.addEventListener('input', () => { const v = parseNum(el.inputDuration.value); state.durationMin = Number.isFinite(v) && v > 0 ? v : 60; updateAll(); });
+
+ el.btnLangTr.addEventListener('click', () => applyLanguage('tr'));
+ el.btnLangEn.addEventListener('click', () => applyLanguage('en'));
+ el.btnModeLive.addEventListener('click', () => setMode('live'));
+ el.btnModeDraw.addEventListener('click', () => setMode('draw'));
+
+ el.btnDrawPrev.addEventListener('click', () => {
+ const r = latest || calc(), seq = clampStep(r), i = seq.indexOf(draw.step);
+ draw.playing = false; if (i > 0) draw.step = seq[i - 1]; draw.progress = 1; syncDrawUI(r); render(r);
+ });
+ el.btnDrawNext.addEventListener('click', () => {
+ const r = latest || calc(), seq = clampStep(r), i = seq.indexOf(draw.step);
+ if (draw.progress < 0.99) {
+ Object.assign(draw, { playing:false, pauseEnd:false, progress:1 });
+ if (draw.step === 7 && r.possible && r.sog > 1e-6) Object.assign(sim, { progress:0, hold:0.35, endHold:0 });
+ } else if (i < seq.length - 1) Object.assign(draw, { step:seq[i+1], progress:0, playing:true, pauseEnd:true, hold:0 });
+ syncDrawUI(r); render(r); ensureLoop();
+ });
+ el.btnDrawToggle.addEventListener('click', () => {
+ const r = latest || calc(), seq = clampStep(r), i = seq.indexOf(draw.step);
+ draw.pauseEnd = false; draw.stopAt = null; draw.playing = !draw.playing;
+ if (draw.playing && i >= seq.length - 1 && draw.progress >= 0.99) Object.assign(draw, { step:seq[0], progress:0, hold:0.25 });
+ syncDrawUI(r); render(r); ensureLoop();
+ });
+ el.rangeDrawStep.addEventListener('input', () => {
+ const r = latest || calc(), seq = clampStep(r), raw = Math.max(0, Math.min(seq.length * 100, +el.rangeDrawStep.value || 0));
+ draw.playing = false;
+ if (raw >= seq.length * 100) {
+ draw.step = seq[seq.length - 1]; draw.progress = 1;
+ if (draw.step === 7 && r.possible && r.sog > 1e-6) Object.assign(sim, { progress:0, hold:0.35, endHold:0 });
+ } else { draw.step = seq[Math.min(seq.length - 1, Math.floor(raw / 100))]; draw.progress = (raw % 100) / 100; }
+ syncDrawUI(r); render(r); ensureLoop();
+ });
+
+ el.btnSimToggle.addEventListener('click', () => {
+ sim.playing = !sim.playing;
+ if (sim.playing && sim.progress >= 0.99) { sim.progress = 0; sim.hold = 0.25; }
+ syncSimUI(); ensureLoop();
+ });
+ el.btnSimRestart.addEventListener('click', () => { sim.progress = 0; sim.hold = 0.55; sim.endHold = 0; syncSimUI(); if (latest) render(latest); });
+ el.rangeSimProgress.addEventListener('input', () => {
+ sim.playing = false; sim.hold = sim.endHold = 0;
+ sim.progress = Math.max(0, Math.min(1, parseFloat(el.rangeSimProgress.value) * 0.01));
+ syncSimUI(); if (latest) render(latest);
+ });
+ el.chkDepartureGhost.addEventListener('change', () => { sim.ghost = el.chkDepartureGhost.checked; if (latest) render(latest); });
+
+ const applyPreset = (vals, drawCfg) => {
+ Object.assign(state, vals);
+ Object.assign(sim, { progress:0, hold:drawCfg.simHold, endHold:0 });
+ Object.assign(draw, drawCfg.draw);
+ resetView(false); syncInputs(); syncSimUI(); updateAll();
+ };
+ const loadSample = () => applyPreset({ ...PRESETS[state.sampleIndex++ % PRESETS.length], setEntered:true },
+ { simHold:0.55, draw:{ step:1, progress:0, playing:state.stageMode === 'draw', hold:0.45, stopAt:null, pauseEnd:false } });
+ const resetAll = () => applyPreset({ stw:0, rate:0, set:0, targetCog:0, durationMin:60, setEntered:false },
+ { simHold:0, draw:{ step:1, progress:1, playing:false, hold:0, stopAt:null, pauseEnd:false } });
+ const refreshSize = () => { measure(); if (latest) render(latest); };
+
+ const cv = el.triangleCanvas;
+ const pointers = new Map();
+ let dragStart = null, pinchStart = null, lastTap = { t: 0, x: 0, y: 0 };
+
+ const localPt = (e) => {
+ const rc = cv.getBoundingClientRect();
+ return { x: e.clientX - rc.left, y: e.clientY - rc.top };
+ };
+
+ const renderIdle = () => { if (latest && !rafId) render(latest); };
+
+ cv.addEventListener('wheel', (e) => {
+ e.preventDefault();
+ const pt = localPt(e);
+ setZoom(view.zoom * Math.exp(-e.deltaY * 0.0018), pt.x, pt.y);
+ }, { passive: false });
+
+ cv.addEventListener('pointerdown', (e) => {
+ if (e.pointerType === 'mouse' && e.button !== 0) return;
+ cv.setPointerCapture(e.pointerId);
+ const pt = localPt(e);
+ pointers.set(e.pointerId, pt);
+
+ if (pointers.size === 1) {
+ const now = Date.now();
+ if (now - lastTap.t < 300 && Math.hypot(pt.x - lastTap.x, pt.y - lastTap.y) < 26) {
+ lastTap = { t: 0, x: 0, y: 0 };
+ pointers.delete(e.pointerId);
+ setZoom(view.zoom > 1.2 ? 1 : 2.2, pt.x, pt.y);
+ return;
+ }
+ lastTap = { t: now, x: pt.x, y: pt.y };
+ if (view.zoom > 1.001) {
+ dragStart = { x: pt.x, y: pt.y, panX: view.panX, panY: view.panY };
+ cv.classList.add('is-grabbing');
+ }
+ } else if (pointers.size === 2) {
+ dragStart = null;
+ cv.classList.remove('is-grabbing');
+ const [p1, p2] = [...pointers.values()];
+ pinchStart = {
+ dist: Math.max(10, Math.hypot(p2.x - p1.x, p2.y - p1.y)),
+ zoom: view.zoom, panX: view.panX, panY: view.panY,
+ midX: (p1.x + p2.x) * 0.5, midY: (p1.y + p2.y) * 0.5
+ };
+ }
+ });
+
+ cv.addEventListener('pointermove', (e) => {
+ if (!pointers.has(e.pointerId)) return;
+ const pt = localPt(e);
+ pointers.set(e.pointerId, pt);
+
+ if (pointers.size === 2 && pinchStart) {
+ const [p1, p2] = [...pointers.values()];
+ const dist = Math.max(10, Math.hypot(p2.x - p1.x, p2.y - p1.y));
+ const midX = (p1.x + p2.x) * 0.5, midY = (p1.y + p2.y) * 0.5;
+ const z = Math.max(view.min, Math.min(view.max, pinchStart.zoom * (dist / pinchStart.dist)));
+ if (z <= 1.01) {
+ view.zoom = 1; view.panX = 0; view.panY = 0;
+ } else {
+ const cx = size.w * 0.5, cy = size.h * 0.5, ratio = z / pinchStart.zoom;
+ view.zoom = z;
+ view.panX = (midX - cx) - (pinchStart.midX - cx - pinchStart.panX) * ratio;
+ view.panY = (midY - cy) - (pinchStart.midY - cy - pinchStart.panY) * ratio;
+ clampPan();
+ }
+ syncZoomUI(); renderIdle();
+ } else if (pointers.size === 1 && dragStart && view.zoom > 1.001) {
+ view.panX = dragStart.panX + (pt.x - dragStart.x);
+ view.panY = dragStart.panY + (pt.y - dragStart.y);
+ clampPan(); syncZoomUI(); renderIdle();
+ }
+ });
+
+ const endPointer = (e) => {
+ pointers.delete(e.pointerId);
+ if (pointers.size < 2) pinchStart = null;
+ if (pointers.size === 1 && view.zoom > 1.001) {
+ const [rem] = [...pointers.values()];
+ dragStart = { x: rem.x, y: rem.y, panX: view.panX, panY: view.panY };
+ } else {
+ dragStart = null;
+ cv.classList.remove('is-grabbing');
+ }
+ };
+ cv.addEventListener('pointerup', endPointer);
+ cv.addEventListener('pointercancel', endPointer);
+
+ el.btnZoomIn.addEventListener('click', () => setZoom(view.zoom * 1.3));
+ el.btnZoomOut.addEventListener('click', () => setZoom(view.zoom / 1.3));
+ el.btnZoomReset.addEventListener('click', () => resetView());
+
+ el.btnSampleGlobal.addEventListener('click', loadSample);
+ el.btnResetGlobal.addEventListener('click', resetAll);
+ el.btnNewCalc.addEventListener('click', resetAll);
+ el.btnDownloadPng.addEventListener('click', exportPng);
+ el.btnQuickPng.addEventListener('click', exportPng);
+
+ /* ---------- Tam ekran: Fullscreen API + CSS yedeği ---------- */
+ const rootEl = document.documentElement;
+ function nativeFs() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+ function isFs() { return !!nativeFs() || rootEl.classList.contains('pseudo-fs'); }
+ function onFsChange() {
+ el.fullscreenText.textContent = isFs() ? T().exitFullscreen : T().fullscreen;
+ scheduleRefresh(); setTimeout(scheduleRefresh, 250);
+ }
+ function setPseudoFs(on) { rootEl.classList.toggle('pseudo-fs', !!on); onFsChange(); }
+ function toggleFs() {
+ try {
+ if (nativeFs()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+ if (rootEl.classList.contains('pseudo-fs')) { setPseudoFs(false); return; }
+ const req = rootEl.requestFullscreen || rootEl.webkitRequestFullscreen;
+ if (!req) { setPseudoFs(true); return; }
+ const p = req.call(rootEl);
+ if (p && typeof p.catch === 'function') p.catch(() => setPseudoFs(true));
+ } catch (_) { setPseudoFs(true); }
+ }
+
+ /* ---------- PNG kaydetme: mobilde paylaş -> indir -> yeni sekme ---------- */
+ function savePng(cv, name) {
+ const viaDataUrl = () => {
+ try {
+ const a = document.createElement('a'); a.download = name; a.href = cv.toDataURL('image/png');
+ document.body.appendChild(a); a.click(); a.remove();
+ } catch (_) { /* sessizce geç */ }
+ };
+ const openBlob = (blob) => {
+ try { const u = URL.createObjectURL(blob); window.open(u, '_blank'); setTimeout(() => URL.revokeObjectURL(u), 60000); }
+ catch (_) { viaDataUrl(); }
+ };
+ const triggerDownload = (blob) => {
+ if ('download' in HTMLAnchorElement.prototype) {
+ const u = URL.createObjectURL(blob), a = document.createElement('a');
+ a.download = name; a.href = u; document.body.appendChild(a); a.click(); a.remove();
+ setTimeout(() => URL.revokeObjectURL(u), 10000);
+ return true;
+ }
+ return false;
+ };
+ const handle = (blob) => {
+ try {
+ const isTouch = (navigator.maxTouchPoints || 0) > 0;
+ const file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
+ const canShareFile = !!(file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] }));
+ if (isTouch && canShareFile) {
+ navigator.share({ files: [file], title: name }).catch(() => { if (!triggerDownload(blob)) openBlob(blob); });
+ return;
+ }
+ if (triggerDownload(blob)) return;
+ if (canShareFile) {
+ navigator.share({ files: [file], title: name }).catch(() => openBlob(blob));
+ return;
+ }
+ openBlob(blob);
+ } catch (_) { viaDataUrl(); }
+ };
+ try {
+ if (cv.toBlob) cv.toBlob((b) => (b ? handle(b) : viaDataUrl()), 'image/png');
+ else viaDataUrl();
+ } catch (_) { viaDataUrl(); }
+ }
+
+ el.btnFullscreen.addEventListener('click', toggleFs);
+ $('btnFsExit').addEventListener('click', () => setPseudoFs(false));
+ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && rootEl.classList.contains('pseudo-fs')) setPseudoFs(false); });
+ document.addEventListener('fullscreenchange', onFsChange);
+ document.addEventListener('webkitfullscreenchange', onFsChange);
+ document.addEventListener('visibilitychange', ensureLoop);
+
+ /* ---------- Yeniden boyutlandırma ---------- */
+ let rzRaf = 0;
+ const footerEl = document.querySelector('.app-footer');
+ function syncFooter() {
+ if (!footerEl) return;
+ const h = getComputedStyle(footerEl).display === 'none' ? 0 : footerEl.offsetHeight;
+ rootEl.style.setProperty('--footer-h', h + 'px');
+ }
+ function scheduleRefresh() {
+ if (rzRaf) return;
+ rzRaf = requestAnimationFrame(() => { rzRaf = 0; syncFooter(); refreshSize(); });
+ }
+ window.addEventListener('resize', scheduleRefresh, { passive: true });
+ window.addEventListener('orientationchange', () => { scheduleRefresh(); setTimeout(scheduleRefresh, 250); setTimeout(scheduleRefresh, 700); });
+ if (window.visualViewport) window.visualViewport.addEventListener('resize', scheduleRefresh);
+ if (typeof ResizeObserver !== 'undefined') {
+ const ro = new ResizeObserver(scheduleRefresh);
+ ro.observe(el.triangleCanvas.parentElement);
+ if (footerEl) ro.observe(footerEl);
+ }
+ syncFooter();
+
+ measure(); syncInputs(); syncSimUI(); syncZoomUI(); setMode('live'); applyLanguage('tr');
+})();
+</script>
 </body>
 </html>
