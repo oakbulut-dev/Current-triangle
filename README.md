@@ -1,15 +1,15 @@
 <div align="center">
 
-# 🧭 Current Triangle — CTS Plotter & Simulator
+# Current Triangle — CTS Plotter & Simulator
 
 **A single-file, 100% offline 2D HTML5 Canvas maritime navigation tool for solving, plotting, and simulating Course to Steer (CTS) current triangles.**
 
 <p>
-  <a href="[https://oakbulut-dev.github.io/Current-triangle/](https://oakbulut-dev.github.io/Current-triangle/)"><img src="[https://img.shields.io/badge/LAUNCH%20LIVE%20PLOTTER-GITHUB%20PAGES-0f2942?style=for-the-badge&logo=github](https://img.shields.io/badge/LAUNCH%20LIVE%20PLOTTER-GITHUB%20PAGES-0f2942?style=for-the-badge&logo=github)" alt="Launch Plotter"></a>
-  <a href="[https://github.com/oakbulut-dev/Current-triangle](https://github.com/oakbulut-dev/Current-triangle)"><img src="[https://img.shields.io/badge/VERSION-v2.0-0284c7?style=for-the-badge](https://img.shields.io/badge/VERSION-v2.0-0284c7?style=for-the-badge)" alt="Version"></a>
-  <a href="#quick-start"><img src="[https://img.shields.io/badge/100%25%20OFFLINE-SINGLE%20HTML%20FILE-059669?style=for-the-badge](https://img.shields.io/badge/100%25%20OFFLINE-SINGLE%20HTML%20FILE-059669?style=for-the-badge)" alt="Offline"></a>
-  <a href="#overview"><img src="[https://img.shields.io/badge/DEPENDENCIES-ZERO%20(VANILLA%20CANVAS%202D)-ea580c?style=for-the-badge](https://img.shields.io/badge/DEPENDENCIES-ZERO%20(VANILLA%20CANVAS%202D)-ea580c?style=for-the-badge)" alt="Dependencies"></a>
-  <a href="#key-features"><img src="[https://img.shields.io/badge/UI-EN%20%2F%20TR-9b3d87?style=for-the-badge](https://img.shields.io/badge/UI-EN%20%2F%20TR-9b3d87?style=for-the-badge)" alt="Language"></a>
+  <a href="https://oakbulut-dev.github.io/Current-triangle/"><img src="https://img.shields.io/badge/LAUNCH%20LIVE%20PLOTTER-GITHUB%20PAGES-0f2942?style=for-the-badge&logo=github" alt="Launch Plotter"></a>
+  <a href="https://github.com/oakbulut-dev/Current-triangle"><img src="https://img.shields.io/badge/VERSION-v2.0-0284c7?style=for-the-badge" alt="Version"></a>
+  <a href="#quick-start"><img src="https://img.shields.io/badge/100%25%20OFFLINE-SINGLE%20HTML%20FILE-059669?style=for-the-badge" alt="Offline"></a>
+  <a href="#overview"><img src="https://img.shields.io/badge/DEPENDENCIES-ZERO%20(VANILLA%20CANVAS%202D)-ea580c?style=for-the-badge" alt="Dependencies"></a>
+  <a href="#key-features"><img src="https://img.shields.io/badge/UI-EN%20%2F%20TR-9b3d87?style=for-the-badge" alt="Language"></a>
 </p>
 
 <p>
@@ -25,7 +25,7 @@
 
 ---
 
-## 🧭 Overview
+## Overview
 
 **Current Triangle (CTS Plotter & Simulator)** is an interactive maritime chartwork and vector-navigation application built for maritime cadets, deck officers, and navigation instructors. Everything—dynamic true-north compass rose, animated drafting ruler and navigational dividers, real-time vessel passage simulation with propeller wake, collision-free label placement, and a 1600×1020 PNG report generator—runs inside **one self-contained `index.html` file** with zero external libraries, CDNs, or backend servers.
 
@@ -33,32 +33,32 @@ Given an **Intended Track (COG / CMG)**, **Tidal Stream / Current (Set & Rate)**
 
 ---
 
-## ✨ Key Features
+## Key Features
 
-### 📐 Dual Visualization Modes (Live & Plot)
+### Dual Visualization Modes (Live & Plot)
 - **Live Simulation Mode:** Displays the complete current triangle in real time with standard maritime vector symbology—**Water Track / CTS (`>`)**, **Intended Ground Track / CMG (`>>`)**, and **Current / Set & Rate (`>>>`)**—overlaid with animated ambient current flow lines.
 - **Top-Down Vessel & Wake Simulation:** Animates a detailed vessel silhouette (forecastle, cargo hatches, bridge wings, port/starboard navigation lights, funnel, and lifeboats) angled along **CTS** while advancing smoothly along the **Intended Track (COG)**, complete with a dynamic Kelvin/propeller wake, foam ripples, heading guide line, and toggleable **Departure Ghost** reference silhouette.
 - **Step-by-Step Plot Mode (7 Steps):** Reconstructs classical paper-chart vector plotting on a compass rose with animated **drafting ruler & pencil** and **navigational dividers**, highlighting the active input pane in sync with each construction step.
 
-### 🧭 High-Precision Compass Rose & Smart Layout
+### High-Precision Compass Rose & Smart Layout
 - **True North Scale (`000°–360°`):** Crisp degree graduations (`1°`, `5°`, `10°`), True North star (`★`), dynamic knot-scale rings (`2 / 5 / 10 / 15 kn` intervals), and offscreen-cached static rendering for smooth 60 FPS animation.
 - **OBB Collision-Free Labels:** Uses Oriented Bounding Box (OBB) overlap detection and segment-distance scoring to automatically position rotated vector labels without colliding with each other, vector lines, or the compass ring.
 - **Interactive Zoom & Pan (`100%–450%`):** Supports mouse-wheel zoom, two-finger pinch-to-zoom, click/touch drag panning, double-click/double-tap zoom toggle, and toolbar zoom controls.
 
-### ⚠️ Edge-Case Validation & Navigation Safeguards
+### Edge-Case Validation & Navigation Safeguards
 - Automatically detects and explains physically impossible or boundary cases:
   - Cross-track current exceeding vessel STW ($|\sin \beta| > 1$)
   - Adverse current resulting in negative net headway ($\text{SOG} < 0$)
   - Stationary equilibrium where adverse current exactly cancels headway ($\text{SOG} = 0.00\text{ kn}$)
   - Zero STW drift-only conditions (along-track vs. unattainable track)
 
-### 🌐 Bilingual & Responsive Ergonomics
+### Bilingual & Responsive Ergonomics
 - **Instant EN / TR Switch:** Translates all UI controls, 16-point compass cardinals (`N/NNE/...` and `K/KKD/...`), Port/Starboard allowance labels, step captions, alerts, canvas annotations, and exported PNG reports.
 - **Multi-Device Adaptive Layout:** Optimized for desktop split-pane, tablet portrait, mobile portrait, compact mobile landscape (with floating zoom bar), coarse-pointer touch targets, and Fullscreen API with CSS pseudo-fullscreen fallback.
 
 ---
 
-## 📏 7-Step Chartwork Construction (Plot Mode)
+## 7-Step Chartwork Construction (Plot Mode)
 
 Switching to **Plot** mode guides the user through classical maritime current-triangle construction:
 
@@ -74,7 +74,7 @@ Switching to **Plot** mode guides the user through classical maritime current-tr
 
 ---
 
-## 🧮 Mathematical Model
+## Mathematical Model
 
 All bearings are measured clockwise from True North (`000°–360°`). Let $\theta_{\text{COG}}$ be the intended track, $\theta_{\text{set}}$ the current direction, $V_{\text{cur}}$ the current rate, and $V_{\text{stw}}$ the vessel speed through water:
 
@@ -90,7 +90,7 @@ $$\text{Distance Made Good} = \text{SOG} \times \frac{t_{\min}}{60}, \qquad \tex
 
 ---
 
-## 🗂️ Preset Scenarios
+## Preset Scenarios
 
 Click **Sample** (`Örnek`) in the header to cycle through four built-in training scenarios:
 
@@ -103,7 +103,7 @@ Click **Sample** (`Örnek`) in the header to cycle through four built-in trainin
 
 ---
 
-## 📤 Controls & Offline Export
+## Controls & Offline Export
 
 ### High-Resolution PNG Report (`1600 × 1020`)
 Click **Save PNG** to generate a publication-ready calculation report entirely client-side:
@@ -124,7 +124,7 @@ Click **Save PNG** to generate a publication-ready calculation report entirely c
 
 ---
 
-## 🚀 Quick Start
+## Quick Start
 
 ### Use Online
 Open directly via GitHub Pages: **👉 [https://oakbulut-dev.github.io/Current-triangle/](https://oakbulut-dev.github.io/Current-triangle/)**
@@ -133,6 +133,6 @@ Open directly via GitHub Pages: **👉 [https://oakbulut-dev.github.io/Current-t
 Download `index.html` and open it directly in any modern browser—no build step, local server, or internet connection required.
 
 ```bash
-git clone https://github.com/oakbulut-dev/Current-triangle.git
+git clone [https://github.com/oakbulut-dev/Current-triangle.git](https://github.com/oakbulut-dev/Current-triangle.git)
 cd Current-triangle
 # Open index.html directly in your browser
