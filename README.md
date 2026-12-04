@@ -134,5 +134,5 @@ Download `index.html` and open it directly in any modern browser—no build step
 
 ```bash
 git clone [https://github.com/oakbulut-dev/Current-triangle.git](https://github.com/oakbulut-dev/Current-triangle.git)
-cd Current-triangle
+cd current-triangle
 # Open index.html directly in your browser
