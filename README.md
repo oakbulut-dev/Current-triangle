@@ -4,13 +4,22 @@
 
 **A single-file, 100% offline 2D HTML5 Canvas maritime navigation tool for solving, plotting, and simulating Course to Steer (CTS) current triangles.**
 
-[![Launch Plotter](https://img.shields.io/badge/LAUNCH%20LIVE%20PLOTTER-GITHUB%20PAGES-0f2942?style=for-the-badge&logo=github)](https://oakbulut-dev.github.io/current-triangle/)
-[![Version](https://img.shields.io/badge/VERSION-v2.0-0284c7?style=for-the-badge)](https://github.com/oakbulut-dev/current-triangle)
-[![Offline](https://img.shields.io/badge/100%25%20OFFLINE-SINGLE%20HTML%20FILE-059669?style=for-the-badge)](#quick-start)
-[![Dependencies](https://img.shields.io/badge/DEPENDENCIES-ZERO%20(VANILLA%20CANVAS%202D)-ea580c?style=for-the-badge)](#overview)
-[![Language](https://img.shields.io/badge/UI-EN%20%2F%20TR-9b3d87?style=for-the-badge)](#key-features)
+<p>
+  <a href="[https://oakbulut-dev.github.io/Current-triangle/](https://oakbulut-dev.github.io/Current-triangle/)"><img src="[https://img.shields.io/badge/LAUNCH%20LIVE%20PLOTTER-GITHUB%20PAGES-0f2942?style=for-the-badge&logo=github](https://img.shields.io/badge/LAUNCH%20LIVE%20PLOTTER-GITHUB%20PAGES-0f2942?style=for-the-badge&logo=github)" alt="Launch Plotter"></a>
+  <a href="[https://github.com/oakbulut-dev/Current-triangle](https://github.com/oakbulut-dev/Current-triangle)"><img src="[https://img.shields.io/badge/VERSION-v2.0-0284c7?style=for-the-badge](https://img.shields.io/badge/VERSION-v2.0-0284c7?style=for-the-badge)" alt="Version"></a>
+  <a href="#quick-start"><img src="[https://img.shields.io/badge/100%25%20OFFLINE-SINGLE%20HTML%20FILE-059669?style=for-the-badge](https://img.shields.io/badge/100%25%20OFFLINE-SINGLE%20HTML%20FILE-059669?style=for-the-badge)" alt="Offline"></a>
+  <a href="#overview"><img src="[https://img.shields.io/badge/DEPENDENCIES-ZERO%20(VANILLA%20CANVAS%202D)-ea580c?style=for-the-badge](https://img.shields.io/badge/DEPENDENCIES-ZERO%20(VANILLA%20CANVAS%202D)-ea580c?style=for-the-badge)" alt="Dependencies"></a>
+  <a href="#key-features"><img src="[https://img.shields.io/badge/UI-EN%20%2F%20TR-9b3d87?style=for-the-badge](https://img.shields.io/badge/UI-EN%20%2F%20TR-9b3d87?style=for-the-badge)" alt="Language"></a>
+</p>
 
-[Features](#key-features) · [7-Step Plot Mode](#7-step-chartwork-construction-plot-mode) · [Mathematical Model](#mathematical-model) · [Preset Scenarios](#preset-scenarios) · [Controls & Export](#controls--offline-export) · [Quick Start](#quick-start)
+<p>
+  <a href="#key-features">Features</a> ·
+  <a href="#7-step-chartwork-construction-plot-mode">7-Step Plot Mode</a> ·
+  <a href="#mathematical-model">Mathematical Model</a> ·
+  <a href="#preset-scenarios">Preset Scenarios</a> ·
+  <a href="#controls--offline-export">Controls &amp; Export</a> ·
+  <a href="#quick-start">Quick Start</a>
+</p>
 
 </div>
 
@@ -118,25 +127,12 @@ Click **Save PNG** to generate a publication-ready calculation report entirely c
 ## 🚀 Quick Start
 
 ### Use Online
-Open directly via GitHub Pages: **👉 [https://oakbulut-dev.github.io/current-triangle/](https://oakbulut-dev.github.io/current-triangle/)**
+Open directly via GitHub Pages: **👉 [https://oakbulut-dev.github.io/Current-triangle/](https://oakbulut-dev.github.io/Current-triangle/)**
 
 ### Use 100% Offline
 Download `index.html` and open it directly in any modern browser—no build step, local server, or internet connection required.
 
 ```bash
-git clone [https://github.com/oakbulut-dev/current-triangle.git](https://github.com/oakbulut-dev/current-triangle.git)
-cd current-triangle
+git clone https://github.com/oakbulut-dev/Current-triangle.git
+cd Current-triangle
 # Open index.html directly in your browser
-```
-
----
-
-## ⚠️ Disclaimer
-
-This application is built strictly for maritime education, chartwork training, and vector visualization. It is not a certified navigational instrument and must never be used as a primary source for real-world voyage planning or ship navigation.
-
----
-
-<div align="center">
-  <sub>Made by Dokuz Eylül University Maritime Transportation Management Engineering student <strong>Osman Akbulut</strong>.</sub>
-</div>
