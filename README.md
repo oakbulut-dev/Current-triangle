@@ -14,10 +14,10 @@
 
 <p>
   <a href="#key-features">Features</a> ·
-  <a href="#7-step-chartwork-construction-plot-mode">7-Step Plot Mode</a> ·
+  <a href="#7-step-plot-mode">7-Step Plot Mode</a> ·
   <a href="#mathematical-model">Mathematical Model</a> ·
   <a href="#preset-scenarios">Preset Scenarios</a> ·
-  <a href="#controls--offline-export">Controls &amp; Export</a> ·
+  <a href="#controls-export">Controls &amp; Export</a> ·
   <a href="#quick-start">Quick Start</a> ·
   <a href="#disclaimer">Disclaimer</a>
 </p>
@@ -26,6 +26,7 @@
 
 ---
 
+<a id="overview"></a>
 ## 🧭 Overview
 
 **Current Triangle (CTS Plotter & Simulator)** is an interactive maritime chartwork and vector-navigation application built for maritime cadets, deck officers, and navigation instructors. Everything—dynamic true-north compass rose, animated drafting ruler and navigational dividers, real-time vessel passage simulation with propeller wake, collision-free label placement, and a 1600×1020 PNG report generator—runs inside **one self-contained `index.html` file** with zero external libraries, CDNs, or backend servers.
@@ -34,6 +35,7 @@ Given an **Intended Track (COG / CMG)**, **Tidal Stream / Current (Set & Rate)**
 
 ---
 
+<a id="key-features"></a>
 ## ✨ Key Features
 
 ### 📐 Dual Visualization Modes (Live & Plot)
@@ -59,6 +61,7 @@ Given an **Intended Track (COG / CMG)**, **Tidal Stream / Current (Set & Rate)**
 
 ---
 
+<a id="7-step-plot-mode"></a>
 ## 📏 7-Step Chartwork Construction (Plot Mode)
 
 Switching to **Plot** mode guides the user through classical maritime current-triangle construction:
@@ -75,6 +78,7 @@ Switching to **Plot** mode guides the user through classical maritime current-tr
 
 ---
 
+<a id="mathematical-model"></a>
 ## 🧮 Mathematical Model
 
 All bearings are measured clockwise from True North (`000°–360°`). Let $\theta_{\text{COG}}$ be the intended track, $\theta_{\text{set}}$ the current direction, $V_{\text{cur}}$ the current rate, and $V_{\text{stw}}$ the vessel speed through water:
@@ -91,6 +95,7 @@ $$\text{Distance Made Good} = \text{SOG} \times \frac{t_{\min}}{60}, \qquad \tex
 
 ---
 
+<a id="preset-scenarios"></a>
 ## 🗂️ Preset Scenarios
 
 Click **Sample** (`Örnek`) in the header to cycle through four built-in training scenarios:
@@ -104,6 +109,7 @@ Click **Sample** (`Örnek`) in the header to cycle through four built-in trainin
 
 ---
 
+<a id="controls-export"></a>
 ## 📤 Controls & Offline Export
 
 ### High-Resolution PNG Report (`1600 × 1020`)
@@ -125,6 +131,7 @@ Click **Save PNG** to generate a publication-ready calculation report entirely c
 
 ---
 
+<a id="quick-start"></a>
 ## 🚀 Quick Start
 
 ### Use Online
@@ -141,6 +148,7 @@ cd Current-triangle
 
 ---
 
+<a id="disclaimer"></a>
 ## ⚠️ Disclaimer
 
 This application is built strictly for maritime education, chartwork training, and vector visualization. It is not a certified navigational instrument and must never be used as a primary source for real-world voyage planning or ship navigation.
