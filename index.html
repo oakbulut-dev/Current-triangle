@@ -130,8 +130,8 @@ canvas.is-grabbing{cursor:grabbing}
 .sw.vs{background:var(--vs)}.sw.cu{background:var(--cu)}.sw.ok{background:var(--ok)}
 .legend-meta{font-size:.6rem;white-space:nowrap}
 .app-footer{position:fixed;left:0;bottom:0;z-index:50;width:var(--panel-w);box-sizing:border-box;padding:4px 7px calc(4px + env(safe-area-inset-bottom,0px));background:var(--sf);border-top:1px solid var(--bd);border-right:1px solid var(--bd);font-size:.54rem;line-height:1.2;color:var(--mu);font-weight:600}
-.credit{display:flex;align-items:center;gap:4px}
-.credit svg{flex-shrink:0;color:var(--vs)}
+.credit{display:flex;align-items:flex-start;gap:4px}
+.credit svg{flex-shrink:0;color:var(--vs);margin-top:2px}
 .credit span{display:block;white-space:normal;overflow:visible;word-break:break-word}
 @media(hover:hover){
  .lang-btn:hover,.mode-btn:hover{color:var(--nv)}
@@ -337,7 +337,7 @@ html.pseudo-fs .fs-exit{display:flex;align-items:center;justify-content:center;p
  </aside>
 
  <footer class="app-footer">
- <div class="credit"><svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C12.4 7.3 16.7 11.6 22 12C16.7 12.4 12.4 16.7 12 22C11.6 16.7 7.3 12.4 2 12C7.3 11.6 11.6 7.3 12 2Z"/></svg><span id="gemCreditText">Dokuz Eylül Üniversitesi Öğrencisi Osman Akbulut 2030 tarafından Gemini ile yapılmıştır.</span></div>
+ <div class="credit"><svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C12.4 7.3 16.7 11.6 22 12C16.7 12.4 12.4 16.7 12 22C11.6 16.7 7.3 12.4 2 12C7.3 11.6 11.6 7.3 12 2Z"/></svg><span id="gemCreditText">Dokuz Eylül Üniversitesi Denizcilik Fakültesi öğrencisi Osman Akbulut 2030 tarafından Navigasyon-1 dersi için Gemini kullanılarak geliştirilmiştir.</span></div>
  </footer>
  <button type="button" class="fs-exit" id="btnFsExit" aria-label="Tam ekrandan çık" title="Tam ekrandan çık">✕</button>
 
@@ -350,7 +350,6 @@ html.pseudo-fs .fs-exit{display:flex;align-items:center;justify-content:center;p
  <button type="button" class="zoom-btn zoom-btn--val" id="btnZoomReset" title="Yakınlaştırmayı sıfırla (100%)">100%</button>
  <button type="button" class="zoom-btn" id="btnZoomIn" title="Yakınlaştır (+)">+</button>
  </div>
- <button type="button" class="btn btn-outline btn-sm" id="btnQuickPng" title="Özet + Diyagram PNG İndir">PNG İndir</button>
  </div>
  </div>
 
@@ -428,7 +427,7 @@ html.pseudo-fs .fs-exit{display:flex;align-items:center;justify-content:center;p
  summaryComp: 'Bileşenler',
  downloadPng: 'PNG İndir', downloadPngTitle: 'Özet + Diyagram PNG İndir',
  newCalc: 'Yeni Hesap',
- gemCredit: 'Dokuz Eylül Üniversitesi Öğrencisi Osman Akbulut 2030 tarafından Gemini ile yapılmıştır.',
+ gemCredit: 'Dokuz Eylül Üniversitesi Denizcilik Fakültesi öğrencisi Osman Akbulut 2030 tarafından Navigasyon-1 dersi için Gemini kullanılarak geliştirilmiştir.',
  stageLive: 'Canlı Akıntı Üçgeni & Seyir Diyagramı',
  stageDraw: 'Akıntı Üçgeni Çizimi (Pusula Gülü)',
  zoomOutTitle: 'Uzaklaştır (−)', zoomResetTitle: 'Yakınlaştırmayı sıfırla (100%)', zoomInTitle: 'Yakınlaştır (+)',
@@ -521,7 +520,7 @@ html.pseudo-fs .fs-exit{display:flex;align-items:center;justify-content:center;p
  summaryComp: 'Vector Components',
  downloadPng: 'Save PNG', downloadPngTitle: 'Download Summary + Plot PNG',
  newCalc: 'New Plot',
- gemCredit: 'Made with Gemini by Dokuz Eylül University student Osman Akbulut, 2030.',
+ gemCredit: 'Developed using Gemini by Osman Akbulut 2030, a student at Dokuz Eylül University Maritime Faculty, for the Navigation-1 course.',
  stageLive: 'Live Current Triangle & Navigation Plot',
  stageDraw: 'Current Triangle Construction (Compass Rose)',
  zoomOutTitle: 'Zoom Out (−)', zoomResetTitle: 'Reset Zoom (100%)', zoomInTitle: 'Zoom In (+)',
@@ -612,7 +611,7 @@ html.pseudo-fs .fs-exit{display:flex;align-items:center;justify-content:center;p
  'statusAlert','summaryKpis','summaryOutputs','summaryCompTitle','miniLbl1','miniLbl2','miniLbl3',
  'miniVal1','miniVal2','miniVal3','legendNorth','simTitleLabel','lblDepartureGhost','txtDepartureGhost',
  'btnSimToggle','btnSimRestart','rangeSimProgress','simPctLabel','chkDepartureGhost','btnSampleGlobal',
- 'btnFullscreen','fullscreenText','btnQuickPng','btnResetGlobal','btnNewCalc','btnDownloadPng',
+ 'btnFullscreen','fullscreenText','btnResetGlobal','btnNewCalc','btnDownloadPng',
  'btnZoomOut','btnZoomReset','btnZoomIn','gemCreditText'];
  const el = Object.fromEntries(IDS.map((k) => [k, $(k)]));
  const panes = document.querySelectorAll('.pane');
@@ -662,8 +661,8 @@ html.pseudo-fs .fs-exit{display:flex;align-items:center;justify-content:center;p
  el.lblRate.textContent = t.lblRate; el.lblStw.textContent = t.lblStw;
  el.summaryCompTitle.textContent = t.summaryComp;
 
- el.btnDownloadPng.textContent = el.btnQuickPng.textContent = t.downloadPng;
- el.btnDownloadPng.title = el.btnQuickPng.title = t.downloadPngTitle;
+ el.btnDownloadPng.textContent = t.downloadPng;
+ el.btnDownloadPng.title = t.downloadPngTitle;
  el.btnNewCalc.textContent = t.newCalc;
  el.gemCreditText.textContent = t.gemCredit;
 
@@ -1425,6 +1424,16 @@ html.pseudo-fs .fs-exit{display:flex;align-items:center;justify-content:center;p
  ctx.beginPath(); ctx.arc(P.x, P.y, sr, sa, ea); ctx.stroke(); ctx.restore();
  drawCompass(P, { x: P.x + Math.cos(ea) * sr, y: P.y + Math.sin(ea) * sr }, col, `R = ${r.stw.toFixed(1)} kn`);
  if (!r.possible && p > 0.6) statusLbl(r.fail === 'negative_sog' ? tStr.cvArcErrNeg : tStr.cvArcErrMiss, cx, cy + R - 18, '#dc2626', w, h);
+ } else if (r.possible) {
+ const ca = Math.atan2(B.y - P.y, B.x - P.x), sp = 0.64, sa = ca - sp * 0.5;
+ ctx.save();
+ ctx.strokeStyle = '#0284c7';
+ ctx.globalAlpha = 0.32;
+ ctx.lineWidth = 1.3;
+ ctx.beginPath();
+ ctx.arc(P.x, P.y, sr, sa, sa + sp);
+ ctx.stroke();
+ ctx.restore();
  }
  if (r.possible && (s > 5 || p >= 0.5)) drawPt(B, 'B', '#059669', a5);
  }
@@ -1438,22 +1447,23 @@ html.pseudo-fs .fs-exit{display:flex;align-items:center;justify-content:center;p
 
  if (s >= 7 && r.possible && r.sog > 1e-6) {
  const ce = lerp(O, B, t);
+ const shipOn = s === 7 && draw.progress >= 0.99;
+ const sp = shipOn ? sim.progress : 0, sx = O.x + (B.x - O.x) * sp, sy = O.y + (B.y - O.y) * sp;
  drawVector(O, ce, { color:'#059669', width:3.8, hi:true, chev: t > 0.5 ? 2 : 0 });
- if (t > 0.02 && t < 0.99) drawRuler(O, B, t, '#059669', scale);
  if (t > 0.6) drawTicks(O, ce);
- drawPt(O, '', '#0f2942', false); drawPt(B, 'B', '#059669', true);
- if (s === 7 && draw.progress >= 0.99) {
- const sL = Math.max(24, Math.min(40, R * 0.165));
- const sp = sim.progress, sx = O.x + (B.x - O.x) * sp, sy = O.y + (B.y - O.y) * sp, hdg = r.cts ?? r.targetCog;
- if (sp > 0.01) {
+ if (shipOn && sp > 0.01) {
  ctx.save(); ctx.strokeStyle = 'rgba(5,150,105,.32)'; ctx.lineWidth = 7; ctx.lineCap = 'round';
  ctx.beginPath(); ctx.moveTo(O.x, O.y); ctx.lineTo(sx, sy); ctx.stroke(); ctx.restore();
  }
+ drawPt(O, '', '#0f2942', false); drawPt(B, 'B', '#059669', true);
+ if (t > 0.6) vecLbl(tStr.cvSogShort(r.sog.toFixed(2), fDeg(r.targetCog)), O, B, cen, { color:'#047857', w, h, off:15, fb:-1, fs, ownSeg:[O, B], segs:[[O, P], [P, B]], ring });
+ if (t > 0.02 && t < 0.99) drawRuler(O, B, t, '#059669', scale);
+ if (shipOn) {
+ const sL = Math.max(24, Math.min(40, R * 0.165)), hdg = r.cts ?? r.targetCog;
  if (sim.ghost && sp > 0.03) drawShip(O.x, O.y, hdg, sL, { ghost:true, alpha:0.72 });
  drawWake(sx, sy, hdg, r.stw, sL, sim.time, 0.95);
  drawShip(sx, sy, hdg, sL, { guide:true });
  }
- if (t > 0.6) vecLbl(tStr.cvSogShort(r.sog.toFixed(2), fDeg(r.targetCog)), O, B, cen, { color:'#047857', w, h, off:15, fb:-1, fs, ownSeg:[O, B], segs:[[O, P], [P, B]], ring });
  }
  }
 
@@ -1489,24 +1499,25 @@ html.pseudo-fs .fs-exit{display:flex;align-items:center;justify-content:center;p
  drawVector(P, B, { color:'#0284c7', width:2.6, chev:1 });
  drawVector(O, B, { color:'#059669', width:2.9, chev:2 });
  drawTicks(O, B);
- drawPt(O, '', '#0f2942', false);
 
  const t = r.sog > 1e-6 ? sim.progress : 0, sx = O.x + (B.x - O.x) * t, sy = O.y + (B.y - O.y) * t, hdg = r.cts ?? r.targetCog;
  if (t > 0.01 && r.sog > 1e-6) {
  ctx.save(); ctx.strokeStyle = 'rgba(5,150,105,.32)'; ctx.lineWidth = 7; ctx.lineCap = 'round';
  ctx.beginPath(); ctx.moveTo(O.x, O.y); ctx.lineTo(sx, sy); ctx.stroke(); ctx.restore();
  }
- if (sim.ghost && t > 0.03) drawShip(O.x, O.y, hdg, sL, { ghost:true, alpha:0.72 });
- drawWake(sx, sy, hdg, r.stw, sL, sim.time, 0.95);
- drawShip(sx, sy, hdg, sL, { guide:true });
+ drawPt(O, '', '#0f2942', false);
 
  if (r.sog > 0.01) vecLbl(tStr.cvSogLive(fDeg(r.targetCog), r.sog.toFixed(1)), O, B, cen, { color:'#047857', w, h, off:15, fb:-1, fs, ownSeg:[O, B], segs:[[O, P], [P, B]], ring });
  if (r.stw > 0.01) vecLbl(tStr.cvCtsLbl(fDeg(r.cts), r.stw.toFixed(1)), P, B, cen, { color:'#0369a1', w, h, off:14, fs, ownSeg:[P, B], segs:[[O, P], [O, B]], ring });
  if (r.rate > 0.01) vecLbl(tStr.cvCurLbl(r.rate.toFixed(1), fDeg(r.set)), O, P, cen, { color:'#c2410c', w, h, off:14, fs, ownSeg:[O, P], segs:[[P, B], [O, B]], ring });
+
+ if (sim.ghost && t > 0.03) drawShip(O.x, O.y, hdg, sL, { ghost:true, alpha:0.72 });
+ drawWake(sx, sy, hdg, r.stw, sL, sim.time, 0.95);
+ drawShip(sx, sy, hdg, sL, { guide:true });
  } else {
+ if (r.rate > 0.01) vecLbl(tStr.cvCurLbl(r.rate.toFixed(1), fDeg(r.set)), O, P, { x:cx, y:cy+40 }, { color:'#c2410c', w, h, fs, ownSeg:[O, P], ring });
  drawWake(O.x, O.y, r.targetCog, r.stw, sL, sim.time, 0.65);
  drawShip(O.x, O.y, r.targetCog, sL, { alpha:0.85 });
- if (r.rate > 0.01) vecLbl(tStr.cvCurLbl(r.rate.toFixed(1), fDeg(r.set)), O, P, { x:cx, y:cy+40 }, { color:'#c2410c', w, h, fs, ownSeg:[O, P], ring });
  statusLbl(tStr.cvLiveErr, cx, cy + R - 18, '#dc2626', w, h);
  }
  }
@@ -1539,7 +1550,7 @@ html.pseudo-fs .fs-exit{display:flex;align-items:center;justify-content:center;p
  const t = T(), r = latest || calc(), { inp, out } = summaryRows(r, false), W = 1600, H = 1020;
  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
  const oc = cv.getContext('2d');
- const txt = (s, x, y, f, c, al = 'left', bl = 'top') => { oc.font = f; oc.fillStyle = c; oc.textAlign = al; oc.textBaseline = bl; oc.fillText(s, x, y); };
+ const txt = (s, x, y, f, c, al = 'left', bl = 'top', mw) => { oc.font = f; oc.fillStyle = c; oc.textAlign = al; oc.textBaseline = bl; mw ? oc.fillText(s, x, y, mw) : oc.fillText(s, x, y); };
 
  const bg = oc.createLinearGradient(0, 0, 0, 320); bg.addColorStop(0, '#e8f0f8'); bg.addColorStop(1, '#f1f5f9');
  oc.fillStyle = bg; oc.fillRect(0, 0, W, H);
@@ -1628,7 +1639,7 @@ html.pseudo-fs .fs-exit{display:flex;align-items:center;justify-content:center;p
 
  const fY = H - 44;
  oc.strokeStyle = '#cbd5e1'; oc.lineWidth = 1.2; oc.beginPath(); oc.moveTo(pX, fY - 18); oc.lineTo(W - pX, fY - 18); oc.stroke();
- txt(`✦ ${t.gemCredit}`, pX, fY + 4, `700 14px ${FONT}`, '#0f2942', 'left', 'middle');
+ txt(`✦ ${t.gemCredit}`, pX, fY + 4, `700 14px ${FONT}`, '#0f2942', 'left', 'middle', W - pX * 2);
 
  savePng(cv, t.pngFile);
  }
@@ -1887,7 +1898,6 @@ html.pseudo-fs .fs-exit{display:flex;align-items:center;justify-content:center;p
  el.btnResetGlobal.addEventListener('click', resetAll);
  el.btnNewCalc.addEventListener('click', resetAll);
  el.btnDownloadPng.addEventListener('click', exportPng);
- el.btnQuickPng.addEventListener('click', exportPng);
 
  /* ---------- Tam ekran: Fullscreen API + CSS yedeği ---------- */
  const rootEl = document.documentElement;
